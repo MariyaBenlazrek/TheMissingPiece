@@ -5,16 +5,24 @@ namespace FinalProject.Repositories
     public class InMemoryNoteRepository : INoteRepository
     {
         private readonly List<Note> notes = new();
+        private readonly object sync = new();
 
         public Task<Note> AddAsync(Note note)
         {
-            notes.Add(note);
+            lock (sync)
+            {
+                notes.Add(note);
+            }
             return Task.FromResult(note);
         }
 
         public Task<IEnumerable<Note>> GetByInvestigationIdAsync(Guid investigationId)
         {
-            return Task.FromResult<IEnumerable<Note>>(notes.Where(note => note.InvestigationId == investigationId).ToList());
+            lock (sync)
+            {
+                return Task.FromResult<IEnumerable<Note>>(
+                    notes.Where(note => note.InvestigationId == investigationId).ToList());
+            }
         }
     }
 }

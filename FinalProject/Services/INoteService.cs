@@ -5,7 +5,7 @@ namespace FinalProject.Services
     public interface INoteService
     {
         Task<NoteCreationResult> CreateAsync(Guid investigationId, string? content);
-        Task<IEnumerable<Note>> GetByInvestigationIdAsync(Guid investigationId);
+        Task<IEnumerable<Note>?> GetByInvestigationIdAsync(Guid investigationId);
     }
 
     public enum NoteCreationStatus

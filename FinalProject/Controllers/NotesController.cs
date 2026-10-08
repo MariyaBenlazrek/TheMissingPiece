@@ -33,6 +33,11 @@ namespace FinalProject.Controllers
         public async Task<ActionResult<IEnumerable<Note>>> Get(Guid investigationId)
         {
             var notes = await noteService.GetByInvestigationIdAsync(investigationId);
+            if (notes is null)
+            {
+                return NotFound();
+            }
+
             return Ok(notes);
         }
     }

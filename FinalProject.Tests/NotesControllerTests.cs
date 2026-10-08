@@ -32,6 +32,7 @@ namespace FinalProject.Tests
             Assert.Equal(SeededInvestigationId, note.InvestigationId);
             Assert.Equal("Field note", note.Content);
             Assert.NotEqual(default, note.CreatedAt);
+            Assert.NotNull(notes);
             Assert.Single(notes);
             Assert.Same(note, notes.Single());
         }
@@ -63,6 +64,16 @@ namespace FinalProject.Tests
             var result = await controller.Create(SeededInvestigationId, new CreateNoteRequest { Content = content });
 
             Assert.IsType<BadRequestResult>(result);
+        }
+        [Fact]
+        public async Task GetReturnsNotFoundForUnknownInvestigation()
+        {
+            var controller = new NotesController(
+                new NoteService(new InMemoryInvestigationRepository(), new InMemoryNoteRepository()));
+
+            var result = await controller.Get(UnknownInvestigationId);
+
+            Assert.IsType<NotFoundResult>(result.Result);
         }
     }
 }

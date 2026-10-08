@@ -39,9 +39,15 @@ namespace FinalProject.Services
             return new NoteCreationResult(NoteCreationStatus.Success, storedNote);
         }
 
-        public Task<IEnumerable<Note>> GetByInvestigationIdAsync(Guid investigationId)
+        public async Task<IEnumerable<Note>?> GetByInvestigationIdAsync(Guid investigationId)
         {
-            return noteRepository.GetByInvestigationIdAsync(investigationId);
+            var investigation = await investigationRepository.GetByIdAsync(investigationId);
+            if (investigation is null)
+            {
+                return null;
+            }
+
+            return await noteRepository.GetByInvestigationIdAsync(investigationId);
         }
     }
 }
