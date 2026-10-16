@@ -11,7 +11,7 @@ description: >-
 
 Repeat this loop for one small extension of the existing API. The human approves every checkpoint. Do not skip ahead.
 
-Repository: `MariyaBenlazrek/FinalProjectWeb2`. Base branch: `master`.
+Repository: `MariyaBenlazrek/TheMissingPiece`. Base branch: `master`.
 
 ## 1. Connect
 
