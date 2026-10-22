@@ -1,0 +1,24 @@
+# Reflection
+
+This repository is a good example of why the R-PIV process matters in a layered ASP.NET project. The original documentation describes a six-service architecture, while the live code in `FinalProject` is a single API app built around the notes feature. That mismatch is exactly the kind of drift that can confuse both people and AI tools unless the working rules are explicit.
+
+The current setup helps keep the codebase consistent by separating responsibilities by layer:
+
+- Controllers handle HTTP mapping only.
+- Services handle validation, lookup, and server-generated ids and timestamps.
+- Repositories own storage behind interfaces.
+
+This matches the intended architecture and prevents the common anti-pattern of pushing business rules into controllers or repositories. It also keeps the API layer focused and testable instead of mixing persistence concerns with request handling.
+
+The R-PIV loop gives the project a disciplined way to evolve safely:
+
+- Research: understand the request, the relevant files, and the layer affected.
+- Plan: define the exact slice, expected behavior, and validation approach before editing.
+- Implement: change only the approved files for that layer.
+- Validate: run the build and tests to confirm the change is correct.
+
+This matters because a single feature can easily touch multiple concerns. If we skip research and planning, it is easy to violate boundaries, duplicate logic, or introduce fragile tests. With R-PIV, every change is intentionally scoped, reviewed, and traced back to a clear layer responsibility.
+
+The agent setup mirrors this approach. The `api`, `data`, and `frontend` agents are scoped to the same architecture, so work remains in the correct layer and the project does not drift into a mixed, hard-to-maintain design. The `r-piv` skill acts as the operational ruleset that ensures we do not jump ahead, avoid cross-layer edits, and validate each slice before continuing.
+
+The diagram files and this reflection document are intended to make that architectural intent visible. When the project changes, the diagrams and reflections help future contributors understand the original design, the layer boundaries, and the reasoning behind the R-PIV workflow.
