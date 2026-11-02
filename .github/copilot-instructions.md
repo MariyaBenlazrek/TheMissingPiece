@@ -26,6 +26,6 @@ No frontend project exists. Do not scaffold one unless the task asks for it. A f
 
 Follow the `r-piv` skill in `.github/skills/r-piv/SKILL.md` for every feature, bug fix, and extension. Research and the plan need human approval before any edit.
 
-Stay in one layer. Hand other layers to the matching agent: `data`, `api`, or `frontend`.
+Stay in one layer. Hand other layers to the matching agent: `domain-dev`, `data-persistence`, `api-service`, or `frontend-dev`.
 
 Verify with `dotnet build` and `dotnet test`. Do not commit unless the human asks.
