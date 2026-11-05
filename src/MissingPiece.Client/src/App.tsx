@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react'
 import { BrowserRouter, Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { userManager } from './auth'
-import { ApiError, getCase, getMe, listCases, saveMe, type CaseDetail, type CaseSummary, type UserProfile } from './api'
+import { ApiError, createInvestigation, getCase, getMe, listCases, saveMe, type CaseDetail, type CaseSummary, type UserProfile } from './api'
+import { Investigations, InvestigationView } from './investigations'
 import './index.css'
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
@@ -35,7 +36,20 @@ function Cases() {
 
 function CaseView() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const { data, error } = useLoad<CaseDetail>(() => getCase(id), [id])
+  const [startError, setStartError] = useState<string>()
+
+  async function start() {
+    setStartError(undefined)
+    try {
+      const created = await createInvestigation(id)
+      navigate(`/investigations/${created.investigationId}`)
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : 'Could not start the investigation.')
+    }
+  }
+
   return (
     <section>
       <Link to="/">← All cases</Link>
@@ -43,6 +57,8 @@ function CaseView() {
       {data && <>
         <h2>{data.title}</h2>
         <p>{data.description}</p>
+        <button type="button" onClick={start}>Start investigation</button>
+        {startError && <p role="alert" className="error">{startError}</p>}
         <h3>Suspects</h3>
         <ul className="cards">{data.suspects.map(s =>
           <li key={s.id}><strong>{s.name}</strong><span>{s.occupation} · {s.relationshipToVictim}</span></li>)}</ul>
@@ -99,7 +115,7 @@ function Shell({ children }: { children: ReactNode }) {
     <>
       <header>
         <h1>The Missing Piece</h1>
-        <nav><Link to="/">Cases</Link><Link to="/profile">Profile</Link>
+        <nav><Link to="/">Cases</Link><Link to="/investigations">Investigations</Link><Link to="/profile">Profile</Link>
           <button onClick={() => userManager.signoutRedirect()}>Sign out</button></nav>
       </header>
       <main>{children}</main>
@@ -114,6 +130,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Cases />} />
           <Route path="/cases/:id" element={<CaseView />} />
+          <Route path="/investigations" element={<Investigations />} />
+          <Route path="/investigations/:id" element={<InvestigationView />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/callback" element={<Callback />} />
         </Routes>

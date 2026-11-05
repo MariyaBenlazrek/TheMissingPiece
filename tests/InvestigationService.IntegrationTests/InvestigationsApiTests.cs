@@ -59,6 +59,52 @@ public sealed class InvestigationsApiTests : IClassFixture<InvestigationApiFacto
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    public static TheoryData<string> BadTokens => new()
+    {
+        "garbage",
+        InvestigationApiFactory.Token("investigations.read", lifetime: TimeSpan.FromSeconds(-30)),
+        InvestigationApiFactory.Token("investigations.read", issuer: "https://evil.test"),
+        InvestigationApiFactory.Token("investigations.read", audience: "other-api"),
+        InvestigationApiFactory.Token("investigations.read", key: InvestigationApiFactory.WrongKey),
+    };
+
+    [Theory]
+    [MemberData(nameof(BadTokens))]
+    public async Task ProtectedGet_RejectsInvalidToken(string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/investigations/{Guid.NewGuid()}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProtectedGet_RejectsUnrelatedScope()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/investigations/{Guid.NewGuid()}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", InvestigationApiFactory.Token("profile"));
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_RejectsReadOnlyScope()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/investigations")
+        {
+            Content = JsonContent(new { CaseId = Guid.NewGuid() })
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", InvestigationApiFactory.Token("investigations.read"));
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     [Fact]
     public async Task Get_RejectsWriteOnlyScope()
     {

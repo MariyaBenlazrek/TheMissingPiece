@@ -1,75 +1,81 @@
-# Milestone 3: Layered Service Development
+# Milestone 3: Layered services working together
 
-Scope of this branch: **Identity** and **Case** services (Luca), a shared React client, six repository agents and a testing skill.
-Mariya's (Investigation, Evidence) and Chris's (Interview, Progress) services follow the same pattern.
+## Architecture
 
-## 1. Layered architecture
+The Missing Piece is six resource servers and one React client. A case is shared content. An investigation belongs to one player. Evidence definitions live with the case, and the discoveries belong to that player's investigation. Interviews and the scorecard follow the same split: the conversation and the score are per player, the suspect list is part of the case.
 
 ```
-MissingPiece.Client (React) --HTTP/JSON--> {Case,Identity}Service.Api -> .Data -> .Domain
+MissingPiece.Client -- HTTP/JSON --> Api --> Data --> Domain
 ```
 
-| Layer | Contents | Rules |
+| Layer | What it holds | What it must not do |
 |---|---|---|
-| `*.Domain` | Entities, enums, `DomainException`, pure rules (`AccusationEvaluator`, `EmailRules`) | No package references at all |
-| `*.Data` | `DbContext`, Fluent configurations, repositories, EF migrations (SQLite) | References Domain only |
-| `*.Api` | Thin controllers, request/response DTOs, application services, JWT auth | Controllers never return entities; domain rule violations become 400 |
-| `MissingPiece.Client` | React + TypeScript (Vite), `oidc-client-ts` | Talks to the APIs over HTTP only |
+| `*.Domain` | Entities, enums, invariants | Reference EF Core, ASP.NET Core, or an outer project |
+| `*.Data` | DbContext, Fluent maps, repositories, SQLite migrations | Reference Api or the client |
+| `*.Api` | Controllers, DTOs, application services, JWT policies | Return domain entities or read the user id from the body |
+| `MissingPiece.Client` | React screens | Reference a backend assembly or open the database |
 
-Why React: the detective UI is screen-heavy and the client must stay isolated from backend assemblies; HTTP/JSON is the only contract.
-Ports: Identity 5001, Case 5002, client 5173.
+React is the client because the screens are a browser flow and the course requires the UI to stay on the HTTP contract. The app uses authorization code with PKCE (`oidc-client-ts`). Tokens stay in memory. There is no client secret in the repository.
 
-Design notes
-- Case content is shared; the hidden `Solution` is stored but never mapped to any response DTO.
-- Players see only published cases; `cases.write` holders also see drafts. A case cannot be published without a suspect and a location (domain rule).
-- The Identity service stores profiles keyed by the token `sub`. Passwords and sign-in belong to the OIDC provider, so the API never handles them. Profiles are always created as `Player`; the client cannot choose a role.
+The dev server proxies each `/api` prefix to the service port: Identity 5001, Case 5002, Investigation 5003, Evidence 5004, Interview 5005, Progress 5006.
 
-## 2. Authentication & authorization
+## Who owned which slice
 
-Roles in the chosen flow
-- Client: the React SPA (public client, no secret). Resource owner: the player. Authorization server: any OIDC provider (Keycloak/Entra/Auth0). Resource servers: Case and Identity APIs.
-- Flow: authorization code + PKCE; the SPA sends the access token as `Authorization: Bearer`.
-
-Token validation (`AddJwtBearer`, configuration only, no secrets in source)
-| Setting | Source |
+| Person | Services and screens |
 |---|---|
-| `Auth:Authority` | appsettings / environment (issuer + signing keys via discovery) |
-| `Auth:Audience` | `case-service` / `identity-service` |
-| Validated | signature, issuer, audience, lifetime (framework handler, no hand-rolled checks) |
+| Luca | Identity, Case, and the client shell (sign-in, cases, profile) |
+| Mariya | Investigation, Evidence, and the auth-matrix tests for those two APIs |
+| Chris | Interview, Progress, and the six-service test |
 
-`UseAuthentication()` runs before `UseAuthorization()`. The current user is `sub` from the validated token.
+The client now continues past Luca's shell: from a published case the player starts an investigation, sees found and locked evidence, interviews a suspect, and reads the scorecard. Those screens still call only the public HTTP endpoints.
 
-Endpoint to policy map
-| Service | Endpoint | Policy |
+## How the services call each other
+
+REST is used where the caller needs an answer before it can continue. The call forwards the player's bearer token, so the next service applies the same scopes and the same `sub`.
+
+| Caller | Call | Why it waits |
 |---|---|---|
-| Both | `GET /api/health` | public (`[AllowAnonymous]`) |
-| Case | `GET /api/cases`, `GET /api/cases/{id}` | `cases.read` |
-| Case | `POST /api/cases`, `/{id}/suspects`, `/{id}/locations`, `/{id}/publish`, `/{id}/unpublish` | `cases.write` |
-| Identity | `GET /api/users/me` | `identity.read` |
-| Identity | `PUT /api/users/me`, `PUT /api/users/me/preferences` | `identity.write` |
-| Identity | `GET /api/users/{userId}` | `identity.read`; own id, or `identity.admin` for others (else 403) |
+| Investigation | `GET /api/cases/{id}` | An investigation can start only when Case says the case is visible |
+| Investigation | `GET /api/discoveries/investigation/{id}` | The investigation response lists what Evidence has recorded |
+| Interview | `GET /api/investigations/{id}` | An interview starts only for an investigation the caller owns |
+| Progress | Investigation, Case, Evidence, Interview | A scorecard read replaces stored zeros with live counts |
 
-## 3. Tests
+Interview uses `ScriptedBotpressClient` when `Botpress:WebhookId` is empty. The scripted suspect reply is "I was at home." The .NET service still stores the messages. Botpress is not the source of truth for the investigation.
 
-`dotnet test FinalProject.slnx`: 61 passing (22 unit, 27 integration for the new services, plus the 12 existing).
-Integration tests (`WebApplicationFactory`, throwaway SQLite file, test-only signing key) cover: no token 401; garbage, expired, wrong-issuer, wrong-audience and wrong-signature tokens 401; missing scope 403; read scope cannot write and write scope cannot read; allowed scope 2xx; public health without a token; a user reading another user's profile 403.
+An event broker is not part of this milestone. The calls above are the integration.
 
-## 4. Work division and work items
+## Authentication and authorization
 
-| Owner | Slice |
+Roles in the flow: the React app is the public client, the player is the resource owner, any OIDC provider (local Keycloak at `https://localhost:8443/realms/missingpiece`) is the authorization server, and the six APIs are resource servers.
+
+| Setting | Value |
 |---|---|
-| Luca | Identity Service, Case Service, shared client shell (login, cases, profile) |
-| Mariya | Investigation, Evidence |
-| Chris | Interview, Progress |
+| `Auth:Authority` | Issuer, from configuration. Signing keys come from discovery |
+| `Auth:Audience` | `missingpiece-api` |
+| Checked by the JWT bearer handler | Signature, issuer, audience, expiry |
+| Current user | `sub` on the validated token |
 
-Work items (Azure DevOps, commits reference `AB#<id>`): each feature has the 6 tasks Domain, Data, DTO/App service, Endpoints/OpenAPI, Client screens, Tests. See `Docs/WorkItems.md`.
+`UseAuthentication()` runs before `UseAuthorization()`. No production signing key is committed. Tests mint tokens with a test-only HMAC key and clear the authority so they do not call the identity provider.
 
-## 5. Agents and human gates
+| Service | Public | Read policy | Write policy | Extra |
+|---|---|---|---|---|
+| Identity | `GET /api/health` | `identity.read` on GET profile | `identity.write` on PUT profile | `identity.admin` to read another player |
+| Case | `GET /api/health` | `cases.read` on list and get | `cases.write` on create, suspects, locations, publish | |
+| Investigation | `GET /api/health` | `investigations.read` | `investigations.write` on create, patch, accusation | Another player's id is 404 |
+| Evidence | `GET /api/health` | `evidence.read` | `evidence.write` on create and record discovery | |
+| Interview | `GET /api/health` | `interviews.read` | `interviews.write` on start, message, complete | Another subject is 403 |
+| Progress | `GET /api/health` | `progress.read` | `progress.write` on counts and accusation | `progress.admin` to create; admin may read another scorecard |
 
-Agents in `.github/agents/`: `domain-dev`, `data-persistence`, `api-service`, `frontend-dev`, `testing`, `code-review` (read-only); skills `r-piv` and `testing`.
+## Tests
 
-Where the work needed manual correction (honest log)
-- EF Core inserted children added to a tracked `Case` as updates because their ids are client-generated; fixed with `ValueGeneratedNever()`. Caught by an integration test, not by review.
-- The generated client first failed `tsc` (`erasableSyntaxOnly` rejects constructor parameter properties).
+Each service keeps its own unit tests and a `WebApplicationFactory` integration suite. Identity, Case, Interview, and Progress already rejected a missing token, a bad token (garbage, expired, wrong issuer, wrong audience, wrong signature), a token without the required scope, and a scope used on the wrong verb. Investigation and Evidence now do the same, and the Evidence host checks lifetime again.
 
-Not yet done: Azure DevOps board, peer approval on the PR, Code Review agent report and the human gate sign-off log. Fill these in during PR review; the reflection on gate effectiveness needs the team's actual experience.
+`tests/Platform.IntegrationTests` boots all six hosts with one issuer and one test key. The player's token creates a profile, fails to investigate an unknown case, publishes a case, starts the investigation, records evidence and a clue, and reads that discovery back from Investigation. It then interviews the suspect, completes the session, and reads a scorecard whose evidence, interview, and clue counts come from the other services rather than from stored zeros. A second subject is refused. A separate test checks that each protected route is 401 without a token and that every health route is public.
+
+`dotnet test FinalProject.slnx` is the single command. The client check is `npm run build` in `src/MissingPiece.Client`.
+
+## Agents and human gates
+
+The layer agents in `.github/agents/` stayed as they were, including the older `api`, `data`, and `frontend` files. They kept edits inside one project and kept EF Core out of Domain.
+
+The checks that still needed a person: the six-service test is the one that shows whether a forwarded token and a DTO field name actually line up, and a reviewer has to confirm the diff does not add a secret or a second frontend. The pull request for this milestone records the build, the tests, the one-way project references, the auth cases, and the policy map above.

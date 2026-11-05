@@ -25,6 +25,22 @@ public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
     public const string Issuer = "https://test-issuer.example";
     public const string Audience = "missingpiece-api";
     public const string SigningKey = "test-signing-key-that-is-at-least-32-characters";
+    public static readonly SecurityKey WrongKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("a-completely-different-key-32-bytes!!"));
+
+    public static string Token(string scope, string sub = "user-1", string? issuer = null, string? audience = null, TimeSpan? lifetime = null, SecurityKey? key = null)
+    {
+        var now = DateTime.UtcNow;
+        var jwt = new JwtSecurityToken(
+            issuer ?? Issuer,
+            audience ?? Audience,
+            [new System.Security.Claims.Claim("sub", sub), new System.Security.Claims.Claim("scope", scope)],
+            notBefore: now.AddMinutes(-5),
+            expires: now.Add(lifetime ?? TimeSpan.FromMinutes(5)),
+            signingCredentials: new SigningCredentials(
+                key ?? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)),
+                SecurityAlgorithms.HmacSha256));
+        return new JwtSecurityTokenHandler().WriteToken(jwt);
+    }
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
 

@@ -155,6 +155,49 @@ public sealed class EvidenceApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    public static TheoryData<string> BadTokens => new()
+    {
+        "garbage",
+        EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read", lifetime: TimeSpan.FromSeconds(-30)),
+        EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read", issuer: "https://evil.test"),
+        EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read", audience: "other-api"),
+        EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read", key: EvidenceApiFactory.WrongKey),
+    };
+
+    [Theory]
+    [MemberData(nameof(BadTokens))]
+    public async Task ProtectedGet_RejectsInvalidToken(string token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/evidence/00000000-0000-0000-0000-000000000001");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProtectedGet_RejectsUnrelatedScope()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/evidence/00000000-0000-0000-0000-000000000001");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", EvidenceApiFactory.CreateTestJwt("user-123", "profile"));
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateEvidence_RejectsReadOnlyScope()
+    {
+        var response = await SendJsonAsync(HttpMethod.Post, "/api/evidence", new
+        {
+            CaseId = Guid.NewGuid(),
+            Name = "Locked",
+            Description = "d",
+            LocationFound = "l",
+            IsImportant = false
+        }, "evidence.read");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     [Fact]
     public async Task ProtectedGet_RejectsWrongScope()
     {

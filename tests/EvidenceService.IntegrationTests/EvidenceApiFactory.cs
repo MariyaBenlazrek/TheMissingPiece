@@ -53,7 +53,8 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
                     ValidIssuer = TestIssuer,
                     ValidateAudience = true,
                     ValidAudience = TestAudience,
-                    ValidateLifetime = false,
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.Zero,
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(TestSigningKey)),
                     NameClaimType = JwtRegisteredClaimNames.Sub
@@ -70,8 +71,11 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
         await context.Database.EnsureCreatedAsync();
     }
 
-    public static string CreateTestJwt(string userId, string scope)
+    public static readonly SecurityKey WrongKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes("a-completely-different-key-32-bytes!!"));
+
+    public static string CreateTestJwt(string userId, string scope, string? issuer = null, string? audience = null, TimeSpan? lifetime = null, SecurityKey? key = null)
     {
+        var now = DateTime.UtcNow;
         var tokenHandler = new JwtSecurityTokenHandler();
         var tokenDescriptor = new SecurityTokenDescriptor
         {
@@ -80,11 +84,12 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
                 new System.Security.Claims.Claim(JwtRegisteredClaimNames.Sub, userId),
                 new System.Security.Claims.Claim("scope", scope)
             }),
-            Issuer = TestIssuer,
-            Audience = TestAudience,
-            Expires = DateTime.UtcNow.AddHours(1),
+            Issuer = issuer ?? TestIssuer,
+            Audience = audience ?? TestAudience,
+            NotBefore = now.AddMinutes(-5),
+            Expires = now.Add(lifetime ?? TimeSpan.FromHours(1)),
             SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(TestSigningKey)),
+                key ?? new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(TestSigningKey)),
                 SecurityAlgorithms.HmacSha256Signature)
         };
 

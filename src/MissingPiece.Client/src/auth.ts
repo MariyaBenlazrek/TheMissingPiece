@@ -6,7 +6,7 @@ export const userManager = new UserManager({
   client_id: import.meta.env.VITE_OIDC_CLIENT_ID,
   redirect_uri: `${window.location.origin}/callback`,
   response_type: 'code',
-  scope: 'openid profile cases.read identity.read identity.write',
+  scope: 'openid profile identity.read identity.write cases.read cases.write investigations.read investigations.write evidence.read evidence.write interviews.read interviews.write progress.read',
   userStore: new WebStorageStateStore({ store: new (class {
     private m = new Map<string, string>()
     get length() { return this.m.size }

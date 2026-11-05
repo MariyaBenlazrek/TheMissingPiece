@@ -1,0 +1,8 @@
+Prove the six services work together and share one React client.
+
+A platform test runs every API over HTTP, and Investigation and Evidence now reject the full token matrix.
+
+Closes #15
+Closes #16
+Closes #17
+Closes #18

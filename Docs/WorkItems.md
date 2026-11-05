@@ -1,11 +1,20 @@
-# Work items (Luca)
+# Work items
 
-## Feature: Identity profiles (Assigned: Luca)
-**Story:** As a player I can keep a profile so my investigations are tied to me.
-**Acceptance:** PUT /api/users/me creates (201) then updates (200); invalid or duplicate email is 400; GET /api/users/{id} returns 403 for another user's id; all auth tests pass; profile screen validates and shows API errors.
-Tasks: 1 Domain (`UserProfile`, `EmailRules`) · 2 Data (context, migration, repository) · 3 DTOs + `UserAppService` · 4 `UsersController` + OpenAPI · 5 Client profile screen · 6 Unit + integration tests
+Milestone: [Milestone 3: Layered Service Development](https://github.com/MariyaBenlazrek/TheMissingPiece/milestone/1)
 
-## Feature: Browse published cases (Assigned: Luca)
-**Story:** As a player I can list and open published cases; as a case creator I can author and publish them.
-**Acceptance:** Players never see drafts or the solution; publishing needs a suspect and a location; `cases.read`/`cases.write` enforced; case list and detail screens work.
-Tasks: 1 Domain (`Case`, `Suspect`, `Location`, `AccusationEvaluator`) · 2 Data (context, migration, repository) · 3 DTOs + `CaseAppService` · 4 `CasesController` + OpenAPI · 5 Client case screens · 6 Unit + integration tests
+Luca Maiolo does not have a GitHub login on this repo, so #11, #12, and #17 name him in the issue body and are unassigned.
+
+| Issue | Owner | State | Slice |
+|---|---|---|---|
+| [#11](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/11) | Luca | Closed | Identity profiles |
+| [#12](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/12) | Luca | Closed | Browse and publish cases |
+| [#13](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/13) | Mariya | Closed | Investigations |
+| [#14](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/14) | Mariya | Closed | Evidence, clues, discoveries |
+| [#7](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/7) | Chris | Closed | Interviews and Botpress |
+| [#5](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/5) | Chris | Closed | Progress scorecards |
+| [#15](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/15) | Mariya | Open until merge | Investigation and Evidence auth matrix |
+| [#16](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/16) | Chris | Open until merge | All six services in one test |
+| [#17](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/17) | Luca | Open until merge | One React client |
+| [#18](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/18) | Chris | Open until merge | Architecture record |
+
+Each issue has a user story, acceptance criteria, and the layer tasks (domain, data, API, client, tests) that apply to that slice.
