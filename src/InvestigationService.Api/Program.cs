@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using InvestigationService.Api.Authorization;
 using InvestigationService.Api.Exceptions;
 using InvestigationService.Api.Services;
@@ -6,7 +5,6 @@ using InvestigationService.Data.Context;
 using InvestigationService.Data.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,44 +23,28 @@ builder.Services.AddCors(options =>
     });
 });
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Server=(localdb)\\mssqllocaldb;Database=InvestigationServiceDb;Trusted_Connection=true;";
-builder.Services.AddDbContext<InvestigationDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddDbContext<InvestigationDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Investigations") ?? "Data Source=investigations.db"));
 
 builder.Services.AddScoped<IInvestigationRepository, InvestigationRepository>();
 builder.Services.AddScoped<InvestigationApplicationService>();
 
-// Add HTTP client for Evidence Service
 builder.Services.AddHttpClient<IEvidenceClient, EvidenceClient>(client =>
 {
-    var evidenceServiceUrl = builder.Configuration.GetConnectionString("EvidenceServiceUrl") 
-        ?? "http://localhost:45449/api";
-    client.BaseAddress = new Uri(evidenceServiceUrl);
+    client.BaseAddress = new Uri(builder.Configuration["Services:Evidence"] ?? "http://localhost:5004/api/");
+});
+builder.Services.AddHttpClient<ICaseClient, CaseClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Case"] ?? "http://localhost:5002/");
 });
 
-
-var jwt = builder.Configuration.GetSection("Jwt");
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.Authority = jwt["Authority"];
-        options.Audience = jwt["Audience"];
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt["Issuer"],
-            ValidateAudience = true,
-            ValidAudience = jwt["Audience"],
-            ValidateLifetime = true,
-             ClockSkew = TimeSpan.Zero,
-            ValidateIssuerSigningKey = true,
-             IssuerSigningKey = string.IsNullOrWhiteSpace(jwt["SigningKey"])
-                 ? null
-                 : new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwt["SigningKey"]!)),
-            NameClaimType = JwtRegisteredClaimNames.Sub
-        };
-    });
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.Authority = builder.Configuration["Auth:Authority"];
+    options.Audience = builder.Configuration["Auth:Audience"];
+    options.MapInboundClaims = false;
+});
 
 builder.Services.AddAuthorization(options =>
 {
@@ -104,7 +86,7 @@ if (app.Environment.IsDevelopment())
     app.MapSwagger().AllowAnonymous();
 }
 
-app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
+app.MapGet("/api/health", () => Results.Ok()).AllowAnonymous();
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())

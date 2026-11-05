@@ -9,7 +9,7 @@ public class InvestigationCompletionTests
     [Fact]
     public void Complete_SetsStatusAndCompletedAt()
     {
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
 
         investigation.Complete();
 
@@ -20,7 +20,7 @@ public class InvestigationCompletionTests
     [Fact]
     public void Complete_Twice_ThrowsAndKeepsCompletedAt()
     {
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         investigation.Complete();
         var completedAt = investigation.CompletedAt;
 
@@ -32,7 +32,7 @@ public class InvestigationCompletionTests
     [Fact]
     public void ApplyUpdate_IncrementsVersionOnce()
     {
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
 
         investigation.ApplyUpdate("some notes", complete: true);
 

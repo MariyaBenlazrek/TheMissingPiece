@@ -12,25 +12,28 @@ public sealed class InvestigationApplicationService
 
     private readonly IInvestigationRepository _repository;
     private readonly IEvidenceClient _evidenceClient;
+    private readonly ICaseClient _caseClient;
     private readonly TimeProvider _clock;
 
     public InvestigationApplicationService(
         IInvestigationRepository repository,
         IEvidenceClient evidenceClient,
+        ICaseClient caseClient,
         TimeProvider clock)
     {
         _repository = repository;
         _evidenceClient = evidenceClient;
+        _caseClient = caseClient;
         _clock = clock;
     }
 
-    public async Task<InvestigationResponse> GetAsync(Guid userId, Guid investigationId)
+    public async Task<InvestigationResponse> GetAsync(string userId, Guid investigationId)
     {
         var investigation = await GetOwnedAsync(userId, investigationId);
         return await MapToResponseWithEvidenceAsync(investigation);
     }
 
-    public async Task<IReadOnlyList<InvestigationResponse>> GetForUserAsync(Guid userId)
+    public async Task<IReadOnlyList<InvestigationResponse>> GetForUserAsync(string userId)
     {
         var investigations = await _repository.GetByUserIdAsync(userId);
         var responses = new List<InvestigationResponse>();
@@ -41,12 +44,14 @@ public sealed class InvestigationApplicationService
         return responses.AsReadOnly();
     }
 
-    public async Task<InvestigationResponse> CreateAsync(Guid userId, CreateInvestigationRequest request)
+    public async Task<InvestigationResponse> CreateAsync(string userId, CreateInvestigationRequest request)
     {
         if (request.CaseId == Guid.Empty)
         {
             throw new ArgumentException("CaseId is required.", nameof(request));
         }
+
+        await _caseClient.EnsurePublishedAsync(request.CaseId);
 
         var existing = await _repository.GetByUserAndCaseAsync(userId, request.CaseId);
         if (existing is not null)
@@ -60,7 +65,7 @@ public sealed class InvestigationApplicationService
     }
 
     public async Task<InvestigationResponse> UpdateAsync(
-        Guid userId,
+        string userId,
         Guid investigationId,
         UpdateInvestigationRequest request)
     {
@@ -96,7 +101,7 @@ public sealed class InvestigationApplicationService
     }
 
     public async Task<InvestigationResponse> SubmitAccusationAsync(
-        Guid userId,
+        string userId,
         Guid investigationId,
         SubmitAccusationRequest request)
     {
@@ -106,7 +111,7 @@ public sealed class InvestigationApplicationService
         return MapToResponse(investigation);
     }
 
-    private async Task<Investigation> GetOwnedAsync(Guid userId, Guid investigationId)
+    private async Task<Investigation> GetOwnedAsync(string userId, Guid investigationId)
     {
         var investigation = await _repository.GetByIdAsync(investigationId);
         if (investigation is null || investigation.UserId != userId)

@@ -14,7 +14,7 @@ namespace CaseService.IntegrationTests;
 public class ApiFactory : WebApplicationFactory<Program>
 {
     public const string Issuer = "https://idp.test";
-    public const string Audience = "case-service";
+    public const string Audience = "missingpiece-api";
     private static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("test-only-signing-key-32-bytes-minimum!!"));
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.db");
 

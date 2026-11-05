@@ -14,6 +14,9 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddDbContext<ProgressDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Progress") ?? "Data Source=progress.db"));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IProgressSources, ProgressSources>();
 builder.Services.AddScoped<IProgressRepository, ProgressRepository>();
 builder.Services.AddScoped<IProgressAppService, ProgressAppService>();
 

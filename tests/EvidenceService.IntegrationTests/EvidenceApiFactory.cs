@@ -16,7 +16,7 @@ namespace EvidenceService.IntegrationTests;
 public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
 {
     private const string TestIssuer = "https://test-evidence-issuer.example";
-    private const string TestAudience = "evidence-api";
+    private const string TestAudience = "missingpiece-api";
     private const string TestSigningKey = "test-signing-key-that-is-at-least-32-characters";
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -41,9 +41,11 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<EvidenceDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<EvidenceDbContext>>();
             services.AddDbContext<EvidenceDbContext>(options => options.UseSqlite(_connection));
-            services.PostConfigure<JwtBearerOptions>(options =>
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 options.Authority = null;
+                options.MetadataAddress = null!;
+                options.Audience = TestAudience;
                 options.RequireHttpsMetadata = false;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {

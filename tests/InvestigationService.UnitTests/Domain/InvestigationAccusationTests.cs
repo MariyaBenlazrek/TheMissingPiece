@@ -10,7 +10,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationSucceedsWithValidInput()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         var suspectId = Guid.NewGuid();
         var motive = "Guilty conscience";
         var now = DateTimeOffset.UtcNow;
@@ -30,7 +30,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationThrowsAlreadyAccusedExceptionWhenAlreadyAccused()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         investigation.SubmitAccusation(Guid.NewGuid(), "First accusation", DateTimeOffset.UtcNow);
 
         // Act & Assert
@@ -43,7 +43,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationThrowsNotInProgressExceptionWhenNotInProgress()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         investigation.Complete(); // Change status to Completed
 
         // Act & Assert
@@ -56,7 +56,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationThrowsInvalidSuspectIdExceptionWhenSuspectIdEmpty()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
 
         // Act & Assert
         var ex = Assert.Throws<InvalidSuspectIdException>(() =>
@@ -68,7 +68,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationThrowsInvalidMotiveExceptionWhenMotiveNull()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
 
         // Act & Assert
         var ex = Assert.Throws<InvalidMotiveException>(() =>
@@ -80,7 +80,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationThrowsInvalidMotiveExceptionWhenMotiveEmpty()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
 
         // Act & Assert
         var ex = Assert.Throws<InvalidMotiveException>(() =>
@@ -92,7 +92,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationThrowsInvalidMotiveExceptionWhenMotiveTooShort()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
 
         // Act & Assert
         var ex = Assert.Throws<InvalidMotiveException>(() =>
@@ -104,7 +104,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationThrowsInvalidMotiveExceptionWhenMotiveTooLong()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         var longMotive = new string('a', 501);
 
         // Act & Assert
@@ -117,7 +117,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationTrimsMotive()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         var motive = "  Valid motive with spaces  ";
         var suspectId = Guid.NewGuid();
 
@@ -132,7 +132,7 @@ public class InvestigationAccusationTests
     public void SubmitAccusationUsesProvidedTimestamp()
     {
         // Arrange
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         var now = new DateTimeOffset(2025, 1, 15, 10, 30, 0, TimeSpan.Zero);
 
         // Act

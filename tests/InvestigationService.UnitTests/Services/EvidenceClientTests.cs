@@ -1,6 +1,6 @@
 using System.Net;
 using InvestigationService.Api.Services;
-using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -8,22 +8,16 @@ namespace InvestigationService.UnitTests.Services;
 
 public class EvidenceClientTests
 {
-    private const string TestKey = "unit-test-signing-key-0123456789-abcdefghij";
-
-    private static IConfiguration Config() => new ConfigurationBuilder()
-        .AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Jwt:Issuer"] = "https://unit-test-issuer",
-            ["Jwt:Audience"] = "unit-test-audience",
-            ["Jwt:SigningKey"] = TestKey
-        })
-        .Build();
-
     private static (EvidenceClient Client, CapturingLogger Logger, HttpClient Http) Create(HttpMessageHandler handler)
     {
         var http = new HttpClient(handler) { BaseAddress = new Uri("http://evidence.test/api/") };
+        var accessor = new HttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext()
+        };
+        accessor.HttpContext.Request.Headers.Authorization = "Bearer unit-test";
         var logger = new CapturingLogger();
-        return (new EvidenceClient(http, Config(), logger), logger, http);
+        return (new EvidenceClient(http, accessor, logger), logger, http);
     }
 
     [Fact]

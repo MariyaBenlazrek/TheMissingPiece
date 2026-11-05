@@ -8,8 +8,8 @@ namespace InvestigationService.Data.Repositories;
 public interface IInvestigationRepository
 {
     Task<Investigation?> GetByIdAsync(Guid investigationId);
-    Task<Investigation?> GetByUserAndCaseAsync(Guid userId, Guid caseId);
-    Task<IEnumerable<Investigation>> GetByUserIdAsync(Guid userId);
+    Task<Investigation?> GetByUserAndCaseAsync(string userId, Guid caseId);
+    Task<IEnumerable<Investigation>> GetByUserIdAsync(string userId);
     Task AddAsync(Investigation investigation);
     Task UpdateAsync(Investigation investigation);
     Task DeleteAsync(Guid investigationId);
@@ -31,14 +31,14 @@ public class InvestigationRepository : IInvestigationRepository
             .FirstOrDefaultAsync(i => i.InvestigationId == investigationId);
     }
 
-    public async Task<Investigation?> GetByUserAndCaseAsync(Guid userId, Guid caseId)
+    public async Task<Investigation?> GetByUserAndCaseAsync(string userId, Guid caseId)
     {
         return await _context.Investigations
             .AsNoTracking()
             .FirstOrDefaultAsync(i => i.UserId == userId && i.CaseId == caseId);
     }
 
-    public async Task<IEnumerable<Investigation>> GetByUserIdAsync(Guid userId)
+    public async Task<IEnumerable<Investigation>> GetByUserIdAsync(string userId)
     {
         return await _context.Investigations
             .AsNoTracking()

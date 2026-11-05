@@ -17,7 +17,7 @@ public interface IInterviewAppService
     Task<InterviewResponse?> CompleteAsync(Guid id, CancellationToken ct);
 }
 
-public class InterviewAppService(IInterviewRepository repo, IBotpressClient bot) : IInterviewAppService
+public class InterviewAppService(IInterviewRepository repo, IBotpressClient bot, IInvestigationLookup investigations) : IInterviewAppService
 {
     public async Task<IReadOnlyList<InterviewResponse>> ListAsync(string ownerSubject, Guid investigationId, CancellationToken ct) =>
         (await repo.ListByOwnerAsync(ownerSubject, investigationId, ct)).Select(ToResponse).ToList();
@@ -27,6 +27,8 @@ public class InterviewAppService(IInterviewRepository repo, IBotpressClient bot)
 
     public async Task<InterviewResponse> StartAsync(string ownerSubject, StartInterviewRequest request, CancellationToken ct)
     {
+        if (!await investigations.OwnsAsync(request.InvestigationId, ct))
+            throw new InvestigationMissingException("That investigation is not yours.");
         if (await repo.FindOpenAsync(request.InvestigationId, request.SuspectId, ct) is not null)
             throw new ConflictException("An interview with this suspect is already open.");
 

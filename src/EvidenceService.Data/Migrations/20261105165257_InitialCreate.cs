@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace EvidenceService.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialEvidence : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -15,11 +15,11 @@ namespace EvidenceService.Data.Migrations
                 name: "Clues",
                 columns: table => new
                 {
-                    ClueId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    CaseId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    RequiredEvidenceId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false)
+                    ClueId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CaseId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    RequiredEvidenceId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -30,10 +30,10 @@ namespace EvidenceService.Data.Migrations
                 name: "DiscoveredEvidences",
                 columns: table => new
                 {
-                    DiscoveryId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    InvestigationId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    EvidenceId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    DiscoveredAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
+                    DiscoveryId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    InvestigationId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    EvidenceId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    DiscoveredAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -44,9 +44,9 @@ namespace EvidenceService.Data.Migrations
                 name: "DiscoveryRequirements",
                 columns: table => new
                 {
-                    RequirementId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    EvidenceId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    RequiredEvidenceId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    RequirementId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    EvidenceId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    RequiredEvidenceId = table.Column<Guid>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -57,12 +57,12 @@ namespace EvidenceService.Data.Migrations
                 name: "Evidences",
                 columns: table => new
                 {
-                    EvidenceId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    CaseId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false),
-                    LocationFound = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    IsImportant = table.Column<bool>(type: "bit", nullable: false)
+                    EvidenceId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CaseId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: false),
+                    LocationFound = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
+                    IsImportant = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {

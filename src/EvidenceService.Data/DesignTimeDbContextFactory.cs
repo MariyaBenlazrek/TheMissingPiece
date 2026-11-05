@@ -9,7 +9,7 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Evi
     public EvidenceDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<EvidenceDbContext>()
-            .UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=EvidenceServiceDb;Trusted_Connection=true;")
+            .UseSqlite("Data Source=evidence.db")
             .Options;
         return new EvidenceDbContext(options);
     }

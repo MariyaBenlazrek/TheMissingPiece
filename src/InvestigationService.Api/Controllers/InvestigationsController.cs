@@ -25,7 +25,7 @@ public sealed class InvestigationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<InvestigationResponse>> Get(Guid investigationId)
     {
-        return Ok(await _service.GetAsync(GetCurrentUserId(), investigationId));
+        return Ok(await _service.GetAsync(CurrentSubject(), investigationId));
     }
 
     [HttpGet]
@@ -35,7 +35,7 @@ public sealed class InvestigationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IReadOnlyList<InvestigationResponse>>> GetMine()
     {
-        return Ok(await _service.GetForUserAsync(GetCurrentUserId()));
+        return Ok(await _service.GetForUserAsync(CurrentSubject()));
     }
 
     [HttpPost]
@@ -47,7 +47,7 @@ public sealed class InvestigationsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<InvestigationResponse>> Create(CreateInvestigationRequest request)
     {
-        var response = await _service.CreateAsync(GetCurrentUserId(), request);
+        var response = await _service.CreateAsync(CurrentSubject(), request);
         return CreatedAtAction(nameof(Get), new { investigationId = response.InvestigationId }, response);
     }
 
@@ -62,7 +62,7 @@ public sealed class InvestigationsController : ControllerBase
         Guid investigationId,
         UpdateInvestigationRequest request)
     {
-        return Ok(await _service.UpdateAsync(GetCurrentUserId(), investigationId, request));
+        return Ok(await _service.UpdateAsync(CurrentSubject(), investigationId, request));
     }
 
     [HttpPost("{investigationId:guid}/accusation")]
@@ -77,16 +77,14 @@ public sealed class InvestigationsController : ControllerBase
         Guid investigationId,
         SubmitAccusationRequest request)
     {
-        return Ok(await _service.SubmitAccusationAsync(GetCurrentUserId(), investigationId, request));
+        return Ok(await _service.SubmitAccusationAsync(CurrentSubject(), investigationId, request));
     }
 
-    private Guid GetCurrentUserId()
+    private string CurrentSubject()
     {
-        var subject = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue("sub");
-
-        return Guid.TryParse(subject, out var userId) && userId != Guid.Empty
-            ? userId
-            : throw new UnauthorizedAccessException("The token subject must be a non-empty user ID.");
+        var subject = User.FindFirst("sub")?.Value;
+        return string.IsNullOrWhiteSpace(subject)
+            ? throw new UnauthorizedAccessException("The token subject is required.")
+            : subject;
     }
 }

@@ -1,11 +1,10 @@
 {
   "profiles": {
-    "EvidenceService.Api": {
+    "http": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": true,
-      "launchUrl": "swagger",
-      "applicationUrl": "https://localhost:45448;http://localhost:45449",
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5004",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }

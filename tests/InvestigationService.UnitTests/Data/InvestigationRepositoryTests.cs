@@ -37,7 +37,7 @@ public sealed class InvestigationRepositoryTests : IDisposable
         using var context = NewContext();
         var repo = new InvestigationRepository(context);
 
-        var userId = Guid.NewGuid();
+        var userId = Guid.NewGuid().ToString();
         var caseId = Guid.NewGuid();
 
         await repo.AddAsync(Investigation.Create(userId, caseId));
@@ -53,8 +53,8 @@ public sealed class InvestigationRepositoryTests : IDisposable
         var repo = new InvestigationRepository(context);
 
         var caseId = Guid.NewGuid();
-        var inv1 = Investigation.Create(Guid.NewGuid(), caseId);
-        var inv2 = Investigation.Create(Guid.NewGuid(), caseId);
+        var inv1 = Investigation.Create(Guid.NewGuid().ToString(), caseId);
+        var inv2 = Investigation.Create(Guid.NewGuid().ToString(), caseId);
 
         await repo.AddAsync(inv1);
         await repo.AddAsync(inv2);
@@ -71,7 +71,7 @@ public sealed class InvestigationRepositoryTests : IDisposable
         var repo1 = new InvestigationRepository(context1);
         var repo2 = new InvestigationRepository(context2);
 
-        var investigation = Investigation.Create(Guid.NewGuid(), Guid.NewGuid());
+        var investigation = Investigation.Create(Guid.NewGuid().ToString(), Guid.NewGuid());
         await repo1.AddAsync(investigation);
 
         // Second "request" loads the same row and accuses first.

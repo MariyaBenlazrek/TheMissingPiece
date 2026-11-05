@@ -23,7 +23,7 @@ public class UpdateInvestigationRequest
 public class InvestigationResponse
 {
     public Guid InvestigationId { get; set; }
-    public Guid UserId { get; set; }
+    public string UserId { get; set; } = string.Empty;
     public Guid CaseId { get; set; }
     public string Status { get; set; } = null!;
     public DateTime StartedAt { get; set; }

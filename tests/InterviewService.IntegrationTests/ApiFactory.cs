@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 using InterviewService.Api.Botpress;
+using InterviewService.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -15,7 +16,7 @@ namespace InterviewService.IntegrationTests;
 public class ApiFactory : WebApplicationFactory<Program>
 {
     public const string Issuer = "https://idp.test";
-    public const string Audience = "interview-service";
+    public const string Audience = "missingpiece-api";
     public FakeBotpressClient Bot { get; } = new();
     private static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("test-only-signing-key-32-bytes-minimum!!"));
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.db");
@@ -41,6 +42,9 @@ public class ApiFactory : WebApplicationFactory<Program>
             var existing = s.Single(d => d.ServiceType == typeof(IBotpressClient));
             s.Remove(existing);
             s.AddSingleton<IBotpressClient>(Bot);
+            var lookup = s.SingleOrDefault(d => d.ServiceType == typeof(IInvestigationLookup));
+            if (lookup is not null) s.Remove(lookup);
+            s.AddSingleton<IInvestigationLookup>(new AllowInvestigation());
         });
     }
 

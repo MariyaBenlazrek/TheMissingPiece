@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using EvidenceService.Api.Services;
 using EvidenceService.Api.Exceptions;
 using EvidenceService.Data.Context;
@@ -6,7 +5,6 @@ using EvidenceService.Data.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,8 +24,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddDbContext<EvidenceDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")
-        ?? "Server=(localdb)\\mssqllocaldb;Database=EvidenceServiceDb;Trusted_Connection=true;"));
+    options.UseSqlite(builder.Configuration.GetConnectionString("Evidence") ?? "Data Source=evidence.db"));
 
 builder.Services.AddScoped<IEvidenceRepository, EvidenceRepository>();
 builder.Services.AddScoped<IClueRepository, ClueRepository>();
@@ -35,28 +32,12 @@ builder.Services.AddScoped<IDiscoveredEvidenceRepository, DiscoveredEvidenceRepo
 builder.Services.AddScoped<IDiscoveryRequirementRepository, DiscoveryRequirementRepository>();
 builder.Services.AddScoped<EvidenceApplicationService>();
 
-var jwt = builder.Configuration.GetSection("Jwt");
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.Authority = jwt["Authority"];
-        options.Audience = jwt["Audience"];
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt["Issuer"],
-            ValidateAudience = true,
-            ValidAudience = jwt["Audience"],
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = string.IsNullOrWhiteSpace(jwt["SigningKey"])
-                ? null
-                : new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwt["SigningKey"]!)),
-            NameClaimType = JwtRegisteredClaimNames.Sub
-        };
-    });
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.Authority = builder.Configuration["Auth:Authority"];
+    options.Audience = builder.Configuration["Auth:Audience"];
+    options.MapInboundClaims = false;
+});
 
 builder.Services.AddAuthorization(options =>
 {
@@ -101,7 +82,7 @@ if (app.Environment.IsDevelopment())
     app.MapSwagger().AllowAnonymous();
 }
 
-app.MapGet("/health", () => Results.Ok()).AllowAnonymous();
+app.MapGet("/api/health", () => Results.Ok()).AllowAnonymous();
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())

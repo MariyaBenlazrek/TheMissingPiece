@@ -12,6 +12,7 @@ public class InvestigationEntityConfiguration : IEntityTypeConfiguration<Investi
         builder.Property(x => x.InvestigationId)
             .ValueGeneratedNever();
         builder.Property(x => x.UserId)
+            .HasMaxLength(200)
             .IsRequired();
         builder.Property(x => x.CaseId)
             .IsRequired();

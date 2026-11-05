@@ -10,14 +10,20 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
+using InvestigationService.Api.Services;
 using InvestigationService.Data.Context;
 
 namespace InvestigationService.IntegrationTests;
 
+public sealed class AllowCase : ICaseClient
+{
+    public Task EnsurePublishedAsync(Guid caseId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+}
+
 public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
 {
     public const string Issuer = "https://test-issuer.example";
-    public const string Audience = "investigation-api";
+    public const string Audience = "missingpiece-api";
     public const string SigningKey = "test-signing-key-that-is-at-least-32-characters";
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -42,9 +48,14 @@ public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<InvestigationDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<InvestigationDbContext>>();
             services.AddDbContext<InvestigationDbContext>(options => options.UseSqlite(_connection));
-            services.PostConfigure<JwtBearerOptions>(options =>
+            var caseClient = services.SingleOrDefault(d => d.ServiceType == typeof(ICaseClient));
+            if (caseClient is not null) services.Remove(caseClient);
+            services.AddSingleton<ICaseClient, AllowCase>();
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 options.Authority = null;
+                options.MetadataAddress = null!;
+                options.Audience = Audience;
                 options.RequireHttpsMetadata = false;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {

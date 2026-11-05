@@ -7,7 +7,7 @@ using InvestigationService.Domain.Exceptions;
 public class Investigation
 {
     public Guid InvestigationId { get; private set; }
-    public Guid UserId { get; private set; }
+    public string UserId { get; private set; } = string.Empty;
     public Guid CaseId { get; private set; }
     public InvestigationStatus Status { get; private set; } = InvestigationStatus.InProgress;
     public DateTime StartedAt { get; private set; }
@@ -25,12 +25,15 @@ public class Investigation
     /// <summary>
     /// Factory method to create a new investigation.
     /// </summary>
-    public static Investigation Create(Guid userId, Guid caseId)
+    public static Investigation Create(string userId, Guid caseId)
     {
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("User id is required.", nameof(userId));
+
         return new Investigation
         {
             InvestigationId = Guid.NewGuid(),
-            UserId = userId,
+            UserId = userId.Trim(),
             CaseId = caseId,
             Status = InvestigationStatus.InProgress,
             StartedAt = DateTime.UtcNow

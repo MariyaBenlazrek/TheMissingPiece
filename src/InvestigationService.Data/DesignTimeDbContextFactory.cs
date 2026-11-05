@@ -9,7 +9,7 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Investigat
     public InvestigationDbContext CreateDbContext(string[] args)
     {
         var optionsBuilder = new DbContextOptionsBuilder<InvestigationDbContext>();
-        optionsBuilder.UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=InvestigationServiceDb;Trusted_Connection=true;");
+        optionsBuilder.UseSqlite("Data Source=investigations.db");
         return new InvestigationDbContext(optionsBuilder.Options);
     }
 }

@@ -15,6 +15,9 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddDbContext<InterviewDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Interviews") ?? "Data Source=interviews.db"));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<IInvestigationLookup, InvestigationLookup>(client =>
+    client.BaseAddress = new Uri(builder.Configuration["Services:Investigation"] ?? "http://localhost:5003/"));
 builder.Services.AddScoped<IInterviewRepository, InterviewRepository>();
 builder.Services.AddScoped<IInterviewAppService, InterviewAppService>();
 

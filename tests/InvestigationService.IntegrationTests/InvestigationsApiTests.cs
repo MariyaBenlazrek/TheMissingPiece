@@ -35,7 +35,7 @@ public sealed class InvestigationsApiTests : IClassFixture<InvestigationApiFacto
     [Fact]
     public async Task Health_IsPublicWithoutBearerToken()
     {
-        var response = await _client.GetAsync("/health");
+        var response = await _client.GetAsync("/api/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
