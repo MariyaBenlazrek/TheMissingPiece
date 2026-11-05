@@ -1,28 +1,36 @@
 <Solution>
-  <Project Path="FinalProject/FinalProject.csproj" />
   <Folder Name="/src/">
     <Project Path="src/CaseService.Api/CaseService.Api.csproj" />
     <Project Path="src/CaseService.Data/CaseService.Data.csproj" />
     <Project Path="src/CaseService.Domain/CaseService.Domain.csproj" />
+    <Project Path="src/EvidenceService.Api/EvidenceService.Api.csproj" />
+    <Project Path="src/EvidenceService.Data/EvidenceService.Data.csproj" />
+    <Project Path="src/EvidenceService.Domain/EvidenceService.Domain.csproj" />
     <Project Path="src/IdentityService.Api/IdentityService.Api.csproj" />
     <Project Path="src/IdentityService.Data/IdentityService.Data.csproj" />
     <Project Path="src/IdentityService.Domain/IdentityService.Domain.csproj" />
-    <Project Path="src/ProgressService.Api/ProgressService.Api.csproj" />
-    <Project Path="src/ProgressService.Data/ProgressService.Data.csproj" />
-    <Project Path="src/ProgressService.Domain/ProgressService.Domain.csproj" />
     <Project Path="src/InterviewService.Api/InterviewService.Api.csproj" />
     <Project Path="src/InterviewService.Data/InterviewService.Data.csproj" />
     <Project Path="src/InterviewService.Domain/InterviewService.Domain.csproj" />
+    <Project Path="src/InvestigationService.Api/InvestigationService.Api.csproj" />
+    <Project Path="src/InvestigationService.Data/InvestigationService.Data.csproj" />
+    <Project Path="src/InvestigationService.Domain/InvestigationService.Domain.csproj" />
+    <Project Path="src/ProgressService.Api/ProgressService.Api.csproj" />
+    <Project Path="src/ProgressService.Data/ProgressService.Data.csproj" />
+    <Project Path="src/ProgressService.Domain/ProgressService.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CaseService.IntegrationTests/CaseService.IntegrationTests.csproj" />
     <Project Path="tests/CaseService.UnitTests/CaseService.UnitTests.csproj" />
+    <Project Path="tests/EvidenceService.IntegrationTests/EvidenceService.IntegrationTests.csproj" />
+    <Project Path="tests/EvidenceService.UnitTests/EvidenceService.UnitTests.csproj" />
     <Project Path="tests/IdentityService.IntegrationTests/IdentityService.IntegrationTests.csproj" />
     <Project Path="tests/IdentityService.UnitTests/IdentityService.UnitTests.csproj" />
-    <Project Path="tests/ProgressService.IntegrationTests/ProgressService.IntegrationTests.csproj" />
-    <Project Path="tests/ProgressService.UnitTests/ProgressService.UnitTests.csproj" />
     <Project Path="tests/InterviewService.IntegrationTests/InterviewService.IntegrationTests.csproj" />
     <Project Path="tests/InterviewService.UnitTests/InterviewService.UnitTests.csproj" />
+    <Project Path="tests/InvestigationService.IntegrationTests/InvestigationService.IntegrationTests.csproj" />
+    <Project Path="tests/InvestigationService.UnitTests/InvestigationService.UnitTests.csproj" />
+    <Project Path="tests/ProgressService.IntegrationTests/ProgressService.IntegrationTests.csproj" />
+    <Project Path="tests/ProgressService.UnitTests/ProgressService.UnitTests.csproj" />
   </Folder>
-  <Project Path="FinalProject.Tests/FinalProject.Tests.csproj" />
 </Solution>

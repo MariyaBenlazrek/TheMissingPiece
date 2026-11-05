@@ -1,0 +1,109 @@
+:root {
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #1f2933;
+  background: #f7f7f9;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid #d9dce1;
+  word-break: break-all;
+}
+
+.state {
+  padding: 16px;
+  border: 1px solid #d9dce1;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.state--error {
+  border-color: #c0392b;
+  color: #8e1b10;
+}
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0 0 16px;
+}
+
+.details dt {
+  font-weight: 600;
+}
+
+.details dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.form {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #d9dce1;
+  border-radius: 6px;
+}
+
+.form input {
+  padding: 8px;
+  font: inherit;
+}
+
+.form input[aria-invalid='true'] {
+  border-color: #c0392b;
+}
+
+.field-error {
+  margin: 0;
+  color: #8e1b10;
+}
+
+.form textarea,
+.form select {
+  padding: 8px;
+  font: inherit;
+}
+
+.form-success {
+  margin: 0;
+  color: #1e6b3a;
+}
+
+.accusation {
+  margin-top: 16px;
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 0.9em;
+  color: #5a6470;
+}
+
