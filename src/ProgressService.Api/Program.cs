@@ -26,6 +26,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     o.Authority = builder.Configuration["Auth:Authority"];
     o.Audience = builder.Configuration["Auth:Audience"];
     o.MapInboundClaims = false;
+    if (builder.Environment.IsDevelopment()) o.RequireHttpsMetadata = false;
 });
 builder.Services.AddAuthorization(o => o.AddScopePolicies());
 

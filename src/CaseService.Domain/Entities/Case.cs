@@ -10,9 +10,9 @@ public class Case
 
     private Case() { Title = Description = Victim = Solution = string.Empty; }
 
-    public Case(string title, string description, string victim, DateOnly date, Difficulty difficulty, string solution)
+    public Case(string title, string description, string victim, DateOnly date, Difficulty difficulty, string solution, Guid? id = null)
     {
-        Id = Guid.NewGuid();
+        Id = id is { } supplied && supplied != Guid.Empty ? supplied : Guid.NewGuid();
         Title = Require(title, nameof(title));
         Description = Require(description, nameof(description));
         Victim = Require(victim, nameof(victim));

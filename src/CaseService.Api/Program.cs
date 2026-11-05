@@ -1,3 +1,4 @@
+using CaseService.Api;
 using CaseService.Api.Auth;
 using CaseService.Api.Services;
 using CaseService.Data.Context;
@@ -23,6 +24,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     o.Authority = builder.Configuration["Auth:Authority"];
     o.Audience = builder.Configuration["Auth:Audience"];
     o.MapInboundClaims = false;
+    if (builder.Environment.IsDevelopment()) o.RequireHttpsMetadata = false;
 });
 builder.Services.AddAuthorization(o => o.AddScopePolicies());
 
@@ -32,7 +34,10 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
+{
     scope.ServiceProvider.GetRequiredService<CaseDbContext>().Database.Migrate();
+    await DevSeed.SeedAsync(scope.ServiceProvider);
+}
 
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();

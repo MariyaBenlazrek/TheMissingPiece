@@ -39,7 +39,18 @@ Each API uses its own SQLite file. In Development the API applies EF Core migrat
 
 ## Authentication
 
-The APIs are resource servers. Settings live in `Auth:Authority` and `Auth:Audience` (`missingpiece-api`). The handler checks signature, issuer, audience, and lifetime. No signing key is stored in the repo. The React app uses authorization code with PKCE and does not embed a client secret. Local development expects an OIDC provider at `https://localhost:8443/realms/missingpiece`.
+The APIs are resource servers. Settings live in `Auth:Authority` and `Auth:Audience` (`missingpiece-api`). The handler checks signature, issuer, audience, and lifetime. No signing key is stored in the repo. The React app uses authorization code with PKCE and does not embed a client secret. Local development uses Keycloak at `http://localhost:8080/realms/missingpiece`. The base `appsettings.json` still points at `https://localhost:8443` for a non-development provider. `appsettings.Development.json` overrides the authority when you run locally.
+
+## Run with a player and a case
+
+This needs Docker.
+
+1. From the repo root, `docker compose up` and wait until Keycloak finishes importing the realm.
+2. Start each API with `dotnet run --project src/<Service>.Api`. The Case and Evidence APIs insert The Blackwood Murder the first time their Development databases are empty.
+3. In `src/MissingPiece.Client`, copy `.env.example` to `.env.local` and run `npm run dev`.
+4. Open http://localhost:5173 and sign in as `player` / `player`. That password is only for this local Keycloak. The Keycloak admin console uses `admin` / `admin`.
+
+Available cases lists The Blackwood Murder. Start an investigation from that case. The restaurant receipt stays locked until a discovery is recorded.
 
 ## Run and test
 

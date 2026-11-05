@@ -1,3 +1,4 @@
+using EvidenceService.Api;
 using EvidenceService.Api.Services;
 using EvidenceService.Api.Exceptions;
 using EvidenceService.Data.Context;
@@ -37,6 +38,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     options.Authority = builder.Configuration["Auth:Authority"];
     options.Audience = builder.Configuration["Auth:Audience"];
     options.MapInboundClaims = false;
+    if (builder.Environment.IsDevelopment()) options.RequireHttpsMetadata = false;
 });
 
 builder.Services.AddAuthorization(options =>
@@ -89,6 +91,7 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<EvidenceDbContext>().Database.MigrateAsync();
+    await DevSeed.SeedAsync(scope.ServiceProvider);
 }
 
 await app.RunAsync();
