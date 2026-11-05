@@ -149,6 +149,72 @@ public sealed class InvestigationsApiTests : IClassFixture<InvestigationApiFacto
         Assert.Equal(HttpStatusCode.Conflict, secondResponse.StatusCode);
     }
 
+    private async Task<(Guid UserId, Guid InvestigationId)> CreateInvestigationAsync()
+    {
+        var userId = Guid.NewGuid();
+        var createRequest = new HttpRequestMessage(HttpMethod.Post, "/api/investigations")
+        {
+            Content = JsonContent(new { CaseId = Guid.NewGuid() })
+        };
+        createRequest.Headers.Authorization = Bearer(userId, "investigations.write");
+        var created = await ReadAsync<InvestigationResponse>(await _client.SendAsync(createRequest));
+        return (userId, created.InvestigationId);
+    }
+
+    private async Task<HttpResponseMessage> PatchAsync(Guid userId, Guid investigationId, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/investigations/{investigationId}")
+        {
+            Content = JsonContent(body)
+        };
+        request.Headers.Authorization = Bearer(userId, "investigations.write");
+        return await _client.SendAsync(request);
+    }
+
+    [Fact]
+    public async Task Patch_CompletedTwice_ReturnsConflict()
+    {
+        var (userId, id) = await CreateInvestigationAsync();
+
+        var first = await PatchAsync(userId, id, new { Status = "Completed" });
+        var second = await PatchAsync(userId, id, new { Status = "Completed" });
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
+
+    [Fact]
+    public async Task Patch_UnknownStatus_ReturnsBadRequest()
+    {
+        var (userId, id) = await CreateInvestigationAsync();
+
+        var response = await PatchAsync(userId, id, new { Status = "Bogus" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Patch_NotesTooLong_ReturnsBadRequest()
+    {
+        var (userId, id) = await CreateInvestigationAsync();
+
+        var response = await PatchAsync(userId, id, new { Notes = new string('x', 2001) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("InProgress")]
+    [InlineData("Abandoned")]
+    public async Task Patch_InProgressOrAbandoned_IsAcceptedAndIgnored(string status)
+    {
+        var (userId, id) = await CreateInvestigationAsync();
+
+        var response = await PatchAsync(userId, id, new { Status = status });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private static AuthenticationHeaderValue Bearer(Guid userId, string scope)
     {
         var credentials = new SigningCredentials(

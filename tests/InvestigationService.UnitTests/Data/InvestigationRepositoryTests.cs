@@ -64,7 +64,7 @@ public sealed class InvestigationRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateAsync_ThrowsAlreadyAccusedException_OnConcurrencyConflict()
+    public async Task UpdateAsync_ThrowsConcurrencyConflictException_OnConcurrencyConflict()
     {
         using var context1 = NewContext();
         using var context2 = NewContext();
@@ -83,7 +83,7 @@ public sealed class InvestigationRepositoryTests : IDisposable
         // First context still holds the old Version, so its update must fail.
         investigation.SubmitAccusation(Guid.NewGuid(), "Motive 2", DateTimeOffset.UtcNow);
 
-        await Assert.ThrowsAsync<AlreadyAccusedException>(
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(
             () => repo1.UpdateAsync(investigation));
     }
 }

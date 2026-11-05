@@ -18,6 +18,120 @@ public sealed class EvidenceApiTests : IAsyncLifetime
 
     public Task DisposeAsync() => Task.CompletedTask;
 
+    private async Task<HttpResponseMessage> SendJsonAsync(HttpMethod method, string url, object body, string scope)
+    {
+        var request = new HttpRequestMessage(method, url)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json")
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", EvidenceApiFactory.CreateTestJwt("user-123", scope));
+        return await _client.SendAsync(request);
+    }
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal((int)status, doc.RootElement.GetProperty("status").GetInt32());
+    }
+
+    [Fact]
+    public async Task CreateEvidence_DuplicateNameInCase_ReturnsConflictProblem()
+    {
+        var body = new { CaseId = Guid.NewGuid(), Name = "Dup", Description = "d", LocationFound = "l", IsImportant = false };
+
+        var first = await SendJsonAsync(HttpMethod.Post, "/api/evidence", body, "evidence.write");
+        var second = await SendJsonAsync(HttpMethod.Post, "/api/evidence", body, "evidence.write");
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        await AssertProblemAsync(second, HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task CreateClue_DuplicateNameInCase_ReturnsConflictProblem()
+    {
+        var body = new { CaseId = Guid.NewGuid(), Name = "DupClue", Description = "d" };
+
+        var first = await SendJsonAsync(HttpMethod.Post, "/api/clues", body, "evidence.write");
+        var second = await SendJsonAsync(HttpMethod.Post, "/api/clues", body, "evidence.write");
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        await AssertProblemAsync(second, HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task GetEvidence_Unknown_ReturnsNotFoundProblem()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/evidence/{Guid.NewGuid()}");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read"));
+
+        await AssertProblemAsync(await _client.SendAsync(request), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GetClue_Unknown_ReturnsNotFoundProblem()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/clues/{Guid.NewGuid()}");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read"));
+
+        await AssertProblemAsync(await _client.SendAsync(request), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task RecordDiscovery_DuplicateReturnsConflictProblem()
+    {
+        var created = await SendJsonAsync(HttpMethod.Post, "/api/evidence",
+            new { CaseId = Guid.NewGuid(), Name = "E1", Description = "d", LocationFound = "l", IsImportant = false },
+            "evidence.write");
+        var evidence = JsonSerializer.Deserialize<EvidenceResponse>(
+            await created.Content.ReadAsStringAsync(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var body = new { InvestigationId = Guid.NewGuid(), EvidenceId = evidence!.EvidenceId };
+
+        await SendJsonAsync(HttpMethod.Post, "/api/discoveries", body, "evidence.write");
+        var second = await SendJsonAsync(HttpMethod.Post, "/api/discoveries", body, "evidence.write");
+
+        await AssertProblemAsync(second, HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task RecordDiscovery_UnknownEvidence_ReturnsNotFoundProblem()
+    {
+        var response = await SendJsonAsync(HttpMethod.Post, "/api/discoveries",
+            new { InvestigationId = Guid.NewGuid(), EvidenceId = Guid.NewGuid() }, "evidence.write");
+
+        await AssertProblemAsync(response, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task CreateClue_UnknownRequiredEvidence_ReturnsNotFoundProblem()
+    {
+        var response = await SendJsonAsync(HttpMethod.Post, "/api/clues",
+            new { CaseId = Guid.NewGuid(), Name = "Needs evidence", Description = "d", RequiredEvidenceId = Guid.NewGuid() },
+            "evidence.write");
+
+        await AssertProblemAsync(response, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task CreateClue_ExistingRequiredEvidence_ReturnsCreated()
+    {
+        var created = await SendJsonAsync(HttpMethod.Post, "/api/evidence",
+            new { CaseId = Guid.NewGuid(), Name = "Req", Description = "d", LocationFound = "l", IsImportant = true },
+            "evidence.write");
+        var evidence = JsonSerializer.Deserialize<EvidenceResponse>(
+            await created.Content.ReadAsStringAsync(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        var response = await SendJsonAsync(HttpMethod.Post, "/api/clues",
+            new { CaseId = Guid.NewGuid(), Name = "Has evidence", Description = "d", RequiredEvidenceId = evidence!.EvidenceId },
+            "evidence.write");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
     [Fact]
     public async Task Health_IsPublicWithoutBearerToken()
     {

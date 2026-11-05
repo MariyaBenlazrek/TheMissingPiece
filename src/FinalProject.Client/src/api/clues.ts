@@ -1,0 +1,1 @@
+﻿import type { Clue } from '../types/clues'; import { apiGet } from './http'; export function listCluesByCase(caseId: string, signal?: AbortSignal): Promise<Clue[]> { return apiGet<Clue[]>(`/api/clues/case/${encodeURIComponent(caseId)}`, signal) }

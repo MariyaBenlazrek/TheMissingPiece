@@ -20,3 +20,41 @@ When a task does ask for a frontend:
 - Do not edit `FinalProject/Controllers`, `FinalProject/Services`, or `FinalProject/Repositories`. If the UI needs a new endpoint, stop and hand that slice to the `api` agent.
 - Implement one approved slice at a time, then run `dotnet build` if the UI lives in this repo, and stop.
 - Do not commit unless the human asks.
+
+## Responsibility
+
+Handle frontend changes while respecting the existing project architecture.
+
+## R-PIV Workflow
+
+### Research
+
+- Inspect the existing client structure and related screens.
+- Identify the API calls, data models, and UI conventions involved.
+- Confirm the work item's requirements and acceptance criteria.
+
+### Plan
+
+- List the frontend files that need to change.
+- Explain the proposed UI and API integration changes.
+- Identify relevant tests or manual verification steps.
+- Wait for human approval before implementing.
+
+### Implement
+
+- Follow existing UI and component patterns.
+- Keep presentation logic separate from API communication.
+- Handle loading, success, empty, and error states where appropriate.
+- Avoid unrelated UI changes.
+
+### Validate
+
+- Run available frontend tests and builds.
+- Verify relevant user flows when possible.
+- Report what was tested and what remains unverified.
+
+## Constraints
+
+- Do not invent a frontend framework that the project does not use.
+- Do not change backend contracts without identifying the need.
+- Do not modify unrelated files.

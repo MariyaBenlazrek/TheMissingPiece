@@ -3,6 +3,9 @@
     <Project Path="src/EvidenceService.Api/EvidenceService.Api.csproj" />
     <Project Path="src/EvidenceService.Data/EvidenceService.Data.csproj" />
     <Project Path="src/EvidenceService.Domain/EvidenceService.Domain.csproj" />
+    <Project Path="src/InvestigationService.Api/InvestigationService.Api.csproj" />
+    <Project Path="src/InvestigationService.Data/InvestigationService.Data.csproj" />
+    <Project Path="src/InvestigationService.Domain/InvestigationService.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EvidenceService.IntegrationTests/EvidenceService.IntegrationTests.csproj" />
@@ -10,7 +13,4 @@
     <Project Path="tests/InvestigationService.IntegrationTests/InvestigationService.IntegrationTests.csproj" />
     <Project Path="tests/InvestigationService.UnitTests/InvestigationService.UnitTests.csproj" />
   </Folder>
-  <Project Path="src/InvestigationService.Domain/InvestigationService.Domain.csproj" />
-  <Project Path="src/InvestigationService.Data/InvestigationService.Data.csproj" />
-  <Project Path="src/InvestigationService.Api/InvestigationService.Api.csproj" />
 </Solution>
