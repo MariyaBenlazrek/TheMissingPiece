@@ -13,12 +13,16 @@ namespace InvestigationService.Api.Services;
 public class EvidenceClient : IEvidenceClient
 {
     private readonly HttpClient _httpClient;
+    private readonly ILogger<EvidenceClient> _logger;
     private readonly string _serviceToken;
 
-    public EvidenceClient(HttpClient httpClient, IConfiguration configuration)
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+
+    public EvidenceClient(HttpClient httpClient, IConfiguration configuration, ILogger<EvidenceClient> logger)
     {
         _httpClient = httpClient;
-
+        _logger = logger;
+        _httpClient.Timeout = RequestTimeout;
         // Generate a service-to-service JWT token
         var jwt = configuration.GetSection("Jwt");
         _serviceToken = GenerateServiceToken(
@@ -58,7 +62,7 @@ public class EvidenceClient : IEvidenceClient
         catch (Exception ex)
         {
             // Log and return empty list on failure (graceful degradation)
-            Console.WriteLine($"Failed to fetch evidence for investigation {investigationId}: {ex.Message}");
+            _logger.LogWarning(ex, "Failed to fetch evidence for investigation {InvestigationId}; returning an empty list.", investigationId);
             return new List<DiscoveredEvidenceDto>().AsReadOnly();
         }
     }

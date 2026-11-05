@@ -19,22 +19,20 @@ public sealed class EvidenceController : ControllerBase
     [HttpGet("{evidenceId:guid}")]
     [Authorize(Policy = "evidence.read")]
     [ProducesResponseType(typeof(EvidenceResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<EvidenceResponse>> GetEvidence(Guid evidenceId)
     {
-        try
-        {
-            return Ok(await _service.GetEvidenceAsync(evidenceId));
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
+        return Ok(await _service.GetEvidenceAsync(evidenceId));
     }
 
     [HttpGet("case/{caseId:guid}")]
     [Authorize(Policy = "evidence.read")]
     [ProducesResponseType(typeof(IReadOnlyList<EvidenceResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<IReadOnlyList<EvidenceResponse>>> GetEvidenceByCase(Guid caseId)
     {
         return Ok(await _service.GetEvidenceByCaseAsync(caseId));
@@ -43,7 +41,9 @@ public sealed class EvidenceController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "evidence.write")]
     [ProducesResponseType(typeof(EvidenceResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<EvidenceResponse>> CreateEvidence(CreateEvidenceRequest request)
     {
         var response = await _service.CreateEvidenceAsync(request);
@@ -65,22 +65,20 @@ public sealed class ClueController : ControllerBase
     [HttpGet("{clueId:guid}")]
     [Authorize(Policy = "evidence.read")]
     [ProducesResponseType(typeof(ClueResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ClueResponse>> GetClue(Guid clueId)
     {
-        try
-        {
-            return Ok(await _service.GetClueAsync(clueId));
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
+        return Ok(await _service.GetClueAsync(clueId));
     }
 
     [HttpGet("case/{caseId:guid}")]
     [Authorize(Policy = "evidence.read")]
     [ProducesResponseType(typeof(IReadOnlyList<ClueResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<IReadOnlyList<ClueResponse>>> GetCluesByCase(Guid caseId)
     {
         return Ok(await _service.GetCluesByCaseAsync(caseId));
@@ -89,7 +87,9 @@ public sealed class ClueController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "evidence.write")]
     [ProducesResponseType(typeof(ClueResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ClueResponse>> CreateClue(CreateClueRequest request)
     {
         var response = await _service.CreateClueAsync(request);
@@ -111,6 +111,9 @@ public sealed class DiscoveryController : ControllerBase
     [HttpGet("investigation/{investigationId:guid}")]
     [Authorize(Policy = "evidence.read")]
     [ProducesResponseType(typeof(IReadOnlyList<DiscoveredEvidenceResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<IReadOnlyList<DiscoveredEvidenceResponse>>> GetDiscoveries(Guid investigationId)
     {
         return Ok(await _service.GetDiscoveriesAsync(investigationId));
@@ -119,17 +122,12 @@ public sealed class DiscoveryController : ControllerBase
     [HttpPost]
     [Authorize(Policy = "evidence.write")]
     [ProducesResponseType(typeof(DiscoveredEvidenceResponse), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<DiscoveredEvidenceResponse>> RecordDiscovery(RecordEvidenceDiscoveryRequest request)
     {
-        try
-        {
-            var response = await _service.RecordDiscoveryAsync(request);
-            return CreatedAtAction(nameof(GetDiscoveries), new { investigationId = request.InvestigationId }, response);
-        }
-        catch (EvidenceService.Domain.Exceptions.DuplicateDiscoveryException)
-        {
-            return Conflict();
-        }
+        var response = await _service.RecordDiscoveryAsync(request);
+        return CreatedAtAction(nameof(GetDiscoveries), new { investigationId = request.InvestigationId }, response);
     }
 }

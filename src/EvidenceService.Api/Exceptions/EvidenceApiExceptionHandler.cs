@@ -15,7 +15,7 @@ public sealed class EvidenceApiExceptionHandler : IExceptionHandler
         {
             ArgumentException => StatusCodes.Status400BadRequest,
             KeyNotFoundException => StatusCodes.Status404NotFound,
-            DuplicateDiscoveryException => StatusCodes.Status409Conflict,
+            DuplicateDiscoveryException or DuplicateResourceException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 
@@ -29,7 +29,11 @@ public sealed class EvidenceApiExceptionHandler : IExceptionHandler
         };
 
         httpContext.Response.StatusCode = status;
-        await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
+        await httpContext.Response.WriteAsJsonAsync(
+            problem,
+            options: null,
+            contentType: "application/problem+json",
+            cancellationToken: cancellationToken);
         return true;
     }
 }

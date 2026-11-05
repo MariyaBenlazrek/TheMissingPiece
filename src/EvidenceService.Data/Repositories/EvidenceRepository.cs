@@ -1,5 +1,6 @@
 using EvidenceService.Data.Context;
 using EvidenceService.Domain.Entities;
+using EvidenceService.Domain.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace EvidenceService.Data.Repositories;
@@ -14,7 +15,20 @@ public sealed class EvidenceRepository(EvidenceDbContext context) : IEvidenceRep
 
     public async Task AddAsync(Evidence evidence, CancellationToken cancellationToken = default)
     {
-        context.Evidences.Add(evidence);
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            context.Evidences.Add(evidence);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            context.Entry(evidence).State = EntityState.Detached;
+            var exists = await context.Evidences.AsNoTracking().AnyAsync(
+                item => item.CaseId == evidence.CaseId && item.Name == evidence.Name,
+                cancellationToken);
+            if (!exists)
+                throw;
+            throw new DuplicateResourceException("Evidence with this name already exists for the case.");
+        }
     }
 }

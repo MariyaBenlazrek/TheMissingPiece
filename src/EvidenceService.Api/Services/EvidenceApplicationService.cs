@@ -60,6 +60,9 @@ public sealed class EvidenceApplicationService
     public async Task<ClueResponse> CreateClueAsync(CreateClueRequest request)
     {
         var clue = Clue.Create(request.CaseId, request.Name, request.Description, request.RequiredEvidenceId);
+        if (clue.RequiredEvidenceId is { } requiredEvidenceId)
+            await EnsureEvidenceExistsAsync(requiredEvidenceId);
+
         await _clueRepository.AddAsync(clue);
         return MapClue(clue);
     }
@@ -72,12 +75,20 @@ public sealed class EvidenceApplicationService
 
     public async Task<DiscoveredEvidenceResponse> RecordDiscoveryAsync(RecordEvidenceDiscoveryRequest request)
     {
+        var discovery = DiscoveredEvidence.Create(request.InvestigationId, request.EvidenceId, DateTimeOffset.UtcNow);
+        await EnsureEvidenceExistsAsync(request.EvidenceId);
+
         if (await _discoveryRepository.ExistsAsync(request.InvestigationId, request.EvidenceId))
             throw new DuplicateDiscoveryException("Evidence already discovered for this investigation.");
 
-        var discovery = DiscoveredEvidence.Create(request.InvestigationId, request.EvidenceId, DateTimeOffset.UtcNow);
         await _discoveryRepository.AddAsync(discovery);
         return MapDiscovery(discovery);
+    }
+
+    private async Task EnsureEvidenceExistsAsync(Guid evidenceId)
+    {
+        if (await _evidenceRepository.GetAsync(evidenceId) is null)
+            throw new KeyNotFoundException($"Evidence {evidenceId} not found.");
     }
 
     private static EvidenceResponse MapEvidence(Evidence e) => new()
