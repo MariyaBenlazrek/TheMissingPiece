@@ -13,6 +13,8 @@ public class UserProfile
     {
         if (string.IsNullOrWhiteSpace(subject)) throw new DomainException("subject is required.");
         Id = subject;
+        DisplayName = string.Empty;
+        Email = string.Empty;
         Role = role;
         Update(displayName, email);
         CreatedAt = DateTime.UtcNow;
