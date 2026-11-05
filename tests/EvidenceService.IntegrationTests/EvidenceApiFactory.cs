@@ -1,0 +1,92 @@
+using System.IdentityModel.Tokens.Jwt;
+using EvidenceService.Data.Context;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Tokens;
+
+namespace EvidenceService.IntegrationTests;
+
+public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
+{
+    private const string TestIssuer = "https://test-evidence-issuer.example";
+    private const string TestAudience = "evidence-api";
+    private const string TestSigningKey = "test-signing-key-that-is-at-least-32-characters";
+
+    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureAppConfiguration((_, configuration) =>
+        {
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:Authority"] = TestIssuer,
+                ["Jwt:Issuer"] = TestIssuer,
+                ["Jwt:Audience"] = TestAudience,
+                ["Jwt:SigningKey"] = TestSigningKey
+            });
+        });
+
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<EvidenceDbContext>();
+            services.RemoveAll<DbContextOptions<EvidenceDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<EvidenceDbContext>>();
+            services.AddDbContext<EvidenceDbContext>(options => options.UseSqlite(_connection));
+            services.PostConfigure<JwtBearerOptions>(options =>
+            {
+                options.Authority = null;
+                options.RequireHttpsMetadata = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = TestIssuer,
+                    ValidateAudience = true,
+                    ValidAudience = TestAudience,
+                    ValidateLifetime = false,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(TestSigningKey)),
+                    NameClaimType = JwtRegisteredClaimNames.Sub
+                };
+            });
+        });
+    }
+
+    public async Task EnsureDatabaseAsync()
+    {
+        using var scope = Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<EvidenceDbContext>();
+        await _connection.OpenAsync();
+        await context.Database.EnsureCreatedAsync();
+    }
+
+    public static string CreateTestJwt(string userId, string scope)
+    {
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var tokenDescriptor = new SecurityTokenDescriptor
+        {
+            Subject = new System.Security.Claims.ClaimsIdentity(new[]
+            {
+                new System.Security.Claims.Claim(JwtRegisteredClaimNames.Sub, userId),
+                new System.Security.Claims.Claim("scope", scope)
+            }),
+            Issuer = TestIssuer,
+            Audience = TestAudience,
+            Expires = DateTime.UtcNow.AddHours(1),
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(TestSigningKey)),
+                SecurityAlgorithms.HmacSha256Signature)
+        };
+
+        var token = tokenHandler.CreateToken(tokenDescriptor);
+        return tokenHandler.WriteToken(token);
+    }
+}

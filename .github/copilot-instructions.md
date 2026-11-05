@@ -20,7 +20,7 @@ When a task asks to add a database, introduce Entity Framework Core, a generic r
 
 ## Frontend
 
-No frontend project exists. Do not scaffold one unless the task asks for it. A frontend calls the HTTP API only.
+The Milestone 3 frontend will use React. The frontend must be an independent client that communicates with the Investigation and Evidence & Clue APIs only over HTTP. No frontend project exists. Do not scaffold one unless the task asks for it. A frontend calls the HTTP API only.
 
 ## How to change the code
 
