@@ -10,6 +10,9 @@
     <Project Path="src/ProgressService.Api/ProgressService.Api.csproj" />
     <Project Path="src/ProgressService.Data/ProgressService.Data.csproj" />
     <Project Path="src/ProgressService.Domain/ProgressService.Domain.csproj" />
+    <Project Path="src/InterviewService.Api/InterviewService.Api.csproj" />
+    <Project Path="src/InterviewService.Data/InterviewService.Data.csproj" />
+    <Project Path="src/InterviewService.Domain/InterviewService.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CaseService.IntegrationTests/CaseService.IntegrationTests.csproj" />
@@ -18,6 +21,8 @@
     <Project Path="tests/IdentityService.UnitTests/IdentityService.UnitTests.csproj" />
     <Project Path="tests/ProgressService.IntegrationTests/ProgressService.IntegrationTests.csproj" />
     <Project Path="tests/ProgressService.UnitTests/ProgressService.UnitTests.csproj" />
+    <Project Path="tests/InterviewService.IntegrationTests/InterviewService.IntegrationTests.csproj" />
+    <Project Path="tests/InterviewService.UnitTests/InterviewService.UnitTests.csproj" />
   </Folder>
   <Project Path="FinalProject.Tests/FinalProject.Tests.csproj" />
 </Solution>
