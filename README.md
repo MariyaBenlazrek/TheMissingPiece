@@ -1,79 +1,64 @@
-# Milestone 1: SOA Foundation - AI Mystery Investigation Platform
+# The Missing Piece
 
-Six independently runnable services (2 per teammate once roles are assigned):
+Six independently runnable ASP.NET Core APIs and one React client. A player signs in, opens a published mystery, investigates it, finds evidence, interviews a suspect, and reads a scorecard.
 
-| Service | Port | Owns |
-|---|---|---|
-| IdentityService | 5001 | User accounts |
-| CaseService | 5002 | Cases, suspects, locations (shared content) |
-| InvestigationService | 5003 | A player's personal progress through a case |
-| EvidenceService | 5004 | Evidence items |
-| InterviewService | 5005 | Interview sessions (Botpress comes in a later milestone) |
-| ProgressService | 5006 | Computed completion % for an investigation |
-
-## Requirements
-
-- .NET 8 SDK installed (`dotnet --version` should print 8.x)
-
-## How to run
-
-Each service needs its **own terminal window**. Start them in roughly this order so
-dependent calls succeed:
-
-```bash
-cd CaseService && dotnet run          # Terminal 1 - port 5002
-cd EvidenceService && dotnet run      # Terminal 2 - port 5004
-cd IdentityService && dotnet run      # Terminal 3 - port 5001
-cd InvestigationService && dotnet run # Terminal 4 - port 5003 (calls Case + Evidence)
-cd InterviewService && dotnet run     # Terminal 5 - port 5005 (calls Investigation)
-cd ProgressService && dotnet run      # Terminal 6 - port 5006 (calls Investigation + Evidence)
-```
-
-Each service exposes Swagger at `http://localhost:<port>/swagger` for manual testing.
-
-## Demonstrating independence
-
-- Stop InterviewService - CaseService, EvidenceService, IdentityService, and
-  InvestigationService all keep working fine. This proves they don't depend on it.
-- Stop CaseService, then try `POST /api/investigations` with a new `CaseId` on
-  InvestigationService - it will fail because it can no longer validate the case.
-  Restart CaseService and try again - it succeeds. This proves the REST dependency
-  is real, not just decorative.
-
-## Example end-to-end demo flow
-
-1. `GET http://localhost:5002/api/cases/1` - confirm "The Blackwood Murder" exists
-2. `POST http://localhost:5003/api/investigations` with `{ "userId": 1, "caseId": 1 }`
-   - InvestigationService calls CaseService in the background to validate CaseId 1
-3. `POST http://localhost:5003/api/investigations/1/evidence/1` - records evidence discovery
-   - InvestigationService calls EvidenceService in the background to validate Evidence 1
-4. `GET http://localhost:5006/api/progress/1` - ProgressService calls both
-   InvestigationService and EvidenceService and returns a computed completion percentage
-
-## REST contracts (Milestone 1 scope)
-
-**IdentityService** - `GET /api/users`, `GET /api/users/{id}`, `POST /api/users`
-
-**CaseService** - `GET /api/cases`, `GET /api/cases/{id}`, `GET /api/cases/{id}/suspects`,
-`GET /api/cases/{id}/locations`, `POST /api/cases`
-
-**EvidenceService** - `GET /api/evidence?caseId=`, `GET /api/evidence/{id}`, `POST /api/evidence`
-
-**InvestigationService** - `GET /api/investigations/{id}`, `POST /api/investigations`,
-`GET /api/investigations/{id}/evidence`, `POST /api/investigations/{id}/evidence/{evidenceId}`
-
-**InterviewService** - `GET /api/interviews/{id}`, `POST /api/interviews`
-
-**ProgressService** - `GET /api/progress/{investigationId}`
-
-
-
-## Project layout (per service)
+## Layout
 
 ```
-Controllers/   -> HTTP endpoints (the REST contract)
-Services/      -> business logic + HTTP clients that call other services
-Repositories/  -> data access (in-memory for this milestone)
-Models/        -> data shapes / DTOs, including each service's own copy of
-                  contracts it expects back from services it calls
+src/
+  IdentityService.Domain|Data|Api
+  CaseService.Domain|Data|Api
+  InvestigationService.Domain|Data|Api
+  EvidenceService.Domain|Data|Api
+  InterviewService.Domain|Data|Api
+  ProgressService.Domain|Data|Api
+  MissingPiece.Client          React, Vite, authorization code + PKCE
+tests/
+  <Service>.UnitTests
+  <Service>.IntegrationTests
+  Platform.IntegrationTests    all six APIs in one player journey
 ```
+
+Dependencies run one way: Domain has no packages, Data references Domain, Api references Data. The client talks to the APIs over HTTP and does not reference those projects.
+
+Each API uses its own SQLite file. In Development the API applies EF Core migrations on startup.
+
+## Ports
+
+| Service | URL |
+|---|---|
+| Identity | http://localhost:5001 |
+| Case | http://localhost:5002 |
+| Investigation | http://localhost:5003 |
+| Evidence | http://localhost:5004 |
+| Interview | http://localhost:5005 |
+| Progress | http://localhost:5006 |
+| React client | http://localhost:5173 |
+
+`GET /api/health` on every API is public. Other routes require a bearer token.
+
+## Authentication
+
+The APIs are resource servers. Settings live in `Auth:Authority` and `Auth:Audience` (`missingpiece-api`). The handler checks signature, issuer, audience, and lifetime. No signing key is stored in the repo. The React app uses authorization code with PKCE and does not embed a client secret. Local development uses Keycloak at `http://localhost:8080/realms/missingpiece`. The base `appsettings.json` still points at `https://localhost:8443` for a non-development provider. `appsettings.Development.json` overrides the authority when you run locally.
+
+## Run with a player and a case
+
+This needs Docker.
+
+1. From the repo root, `docker compose up` and wait until Keycloak finishes importing the realm.
+2. Start each API with `dotnet run --project src/<Service>.Api`. The Case and Evidence APIs insert The Blackwood Murder the first time their Development databases are empty.
+3. In `src/MissingPiece.Client`, copy `.env.example` to `.env.local` and run `npm run dev`.
+4. Open http://localhost:5173 and sign in as `player` / `player`. That password is only for this local Keycloak. The Keycloak admin console uses `admin` / `admin`.
+
+Available cases lists The Blackwood Murder. Start an investigation from that case. The restaurant receipt stays locked until a discovery is recorded.
+
+## Run and test
+
+```
+dotnet test FinalProject.slnx
+npm run build --prefix src/MissingPiece.Client
+```
+
+Copy `src/MissingPiece.Client/.env.example` to `.env.local` before `npm run dev`. The dev server proxies `/api/*` to ports 5001–5006.
+
+Design notes are in [Docs/Milestone3.md](Docs/Milestone3.md). Work items are in [Docs/WorkItems.md](Docs/WorkItems.md).

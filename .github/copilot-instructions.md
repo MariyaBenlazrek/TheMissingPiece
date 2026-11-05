@@ -1,31 +1,26 @@
-# FinalProject
+# The Missing Piece
 
-This repository is one ASP.NET app, `FinalProject` (`net10.0`), plus `FinalProject.Tests`. Follow the code in those projects. `README.md` and `Architecture-Notes.md` describe an older six-service layout that is not in the tree.
+This repository is six ASP.NET Core services plus the React client in `src/MissingPiece.Client`. Each service is `net10.0` and is split into `.Domain`, `.Data`, and `.Api`.
 
 ## Layers
 
-Use the notes feature as the pattern:
+Dependencies run one way.
 
-- Controllers map HTTP only. See `FinalProject/Controllers/NotesController.cs`.
-- Services own validation, lookup, and server-generated ids and timestamps. See `FinalProject/Services/NoteService.cs`.
-- Repositories own storage behind an interface. See `FinalProject/Repositories/INoteRepository.cs`.
+- `.Domain` holds entities, enums, and pure rules. It has no NuGet packages and does not reference EF Core or ASP.NET Core.
+- `.Data` holds the DbContext, Fluent configurations, repositories, and migrations. It references Domain only.
+- `.Api` holds controllers, request and response DTOs, application services, and JWT auth. Controllers stay thin and return DTOs, not entities.
+- `MissingPiece.Client` calls the APIs over HTTP. It does not reference Domain or Data.
 
-Controllers never touch a repository or `DbContext`. Services never contain HTTP types. Repositories never validate business rules.
+## Authentication
 
-## Data access
+Every API validates bearer tokens with the ASP.NET Core JWT handler. Authority and audience come from `Auth:Authority` and `Auth:Audience`. The current user is the `sub` claim. Protected routes use named scope policies such as `cases.read` and `cases.write`. `GET /api/health` is anonymous.
 
-Until a task asks for a database, use an interface plus an in-memory class, registered as a singleton in `FinalProject/Program.cs`, the same way `INoteRepository` and `InMemoryNoteRepository` are registered.
+## Services
 
-When a task asks to add a database, introduce Entity Framework Core, a generic repository, specific repositories, and a Unit of Work. Services depend on those interfaces, never on `DbContext`.
-
-## Frontend
-
-No frontend project exists. Do not scaffold one unless the task asks for it. A frontend calls the HTTP API only.
+Identity 5001, Case 5002, Investigation 5003, Evidence 5004, Interview 5005, Progress 5006. Investigation calls Case and Evidence. Interview calls Investigation. Progress reads Investigation, Case, Evidence, and Interview. Those calls forward the caller's bearer token.
 
 ## How to change the code
 
-Follow the `r-piv` skill in `.github/skills/r-piv/SKILL.md` for every feature, bug fix, and extension. Research and the plan need human approval before any edit.
+Follow `.github/skills/r-piv/SKILL.md`. Stay inside the layer you were asked to change. The matching agent files live under `.github/agents/`.
 
-Stay in one layer. Hand other layers to the matching agent: `data`, `api`, or `frontend`.
-
-Verify with `dotnet build` and `dotnet test`. Do not commit unless the human asks.
+Verify with `dotnet test FinalProject.slnx` and `npm run build --prefix src/MissingPiece.Client`.

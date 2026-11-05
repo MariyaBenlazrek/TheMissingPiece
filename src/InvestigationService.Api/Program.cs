@@ -1,0 +1,101 @@
+using InvestigationService.Api.Authorization;
+using InvestigationService.Api.Exceptions;
+using InvestigationService.Api.Services;
+using InvestigationService.Data.Context;
+using InvestigationService.Data.Repositories;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+
+// Add CORS for local development
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowLocalhost", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials();
+    });
+});
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddDbContext<InvestigationDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Investigations") ?? "Data Source=investigations.db"));
+
+builder.Services.AddScoped<IInvestigationRepository, InvestigationRepository>();
+builder.Services.AddScoped<InvestigationApplicationService>();
+
+builder.Services.AddHttpClient<IEvidenceClient, EvidenceClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Evidence"] ?? "http://localhost:5004/api/");
+});
+builder.Services.AddHttpClient<ICaseClient, CaseClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Case"] ?? "http://localhost:5002/");
+});
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.Authority = builder.Configuration["Auth:Authority"];
+    options.Audience = builder.Configuration["Auth:Audience"];
+    options.MapInboundClaims = false;
+    if (builder.Environment.IsDevelopment()) options.RequireHttpsMetadata = false;
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("investigations.read", policy => policy.RequireScope("investigations.read"));
+    options.AddPolicy("investigations.write", policy => policy.RequireScope("investigations.write"));
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+});
+
+builder.Services.AddSingleton(TimeProvider.System);
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseCors("AllowLocalhost");
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+    app.MapSwagger().AllowAnonymous();
+}
+
+app.MapGet("/api/health", () => Results.Ok()).AllowAnonymous();
+app.MapControllers();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<InvestigationDbContext>().Database.Migrate();
+}
+
+app.Run();
+
+public partial class Program;
