@@ -126,10 +126,16 @@ main { max-width: 68rem; margin: 0 auto; }
   border-radius: .35rem .35rem 0 0;
 }
 
-.board { position: relative; min-height: 18rem; margin-bottom: 1rem; }
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 1.15rem 0.95rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.4rem 0.15rem;
+}
 .sticky {
-  position: absolute;
-  width: 11rem;
+  position: relative;
+  width: auto;
   min-height: 7rem;
   padding: .8rem .7rem .6rem;
   background: #f6e27a;
@@ -225,8 +231,8 @@ input, select, textarea {
   .notebook { grid-template-columns: 1fr; }
   .rings { flex-direction: row; height: 1.6rem; }
   .dossier { grid-template-columns: 1fr; }
-  .board { display: grid; gap: .7rem; min-height: 0; }
-  .sticky { position: static; width: auto; transform: none !important; }
+  .board { gap: .7rem; padding: .4rem 0 0; }
+  .sticky { transform: none !important; }
   .dialogue .you { margin-left: 0; text-align: left; }
   .desk { background-attachment: scroll; }
 }

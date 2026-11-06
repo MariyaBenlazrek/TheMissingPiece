@@ -23,7 +23,10 @@ public sealed class PlatformFixture : IAsyncLifetime
     {
         var identity = new PlatformHost<IdentityApi::Program>("Identity", Empty, _router);
         var cases = new PlatformHost<CaseApi::Program>("Cases", Empty, _router);
-        var evidence = new PlatformHost<EvidenceApi::Program>("Evidence", Empty, _router);
+        var evidence = new PlatformHost<EvidenceApi::Program>("Evidence", new Dictionary<string, string?>
+        {
+            ["Services:Interview"] = "http://interview.test/",
+        }, _router);
         var investigations = new PlatformHost<InvestigationApi::Program>("Investigations", new Dictionary<string, string?>
         {
             ["Services:Case"] = "http://case.test/",

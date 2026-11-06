@@ -22,13 +22,8 @@ export function portraitFor(name: string) {
   return namedPortraits[key] ?? fallbackPortraits[hash(key) % fallbackPortraits.length]
 }
 
-export function scatter(id: string) {
-  const n = hash(id)
-  return {
-    rotate: (n % 9) - 4,
-    top: `${6 + (n % 48)}%`,
-    left: `${(n >> 8) % 58}%`,
-  }
+export function tilt(id: string) {
+  return (hash(id) % 5) - 2
 }
 
 export const speakerName = (speaker: number | string, suspectName: string) =>

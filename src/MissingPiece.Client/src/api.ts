@@ -67,6 +67,7 @@ export interface EvidenceItem {
   description: string
   locationFound: string
   isImportant: boolean
+  requiredEvidenceIds: string[]
 }
 export interface Clue {
   clueId: string

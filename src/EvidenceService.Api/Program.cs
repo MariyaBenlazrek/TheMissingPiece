@@ -31,6 +31,11 @@ builder.Services.AddScoped<IEvidenceRepository, EvidenceRepository>();
 builder.Services.AddScoped<IClueRepository, ClueRepository>();
 builder.Services.AddScoped<IDiscoveredEvidenceRepository, DiscoveredEvidenceRepository>();
 builder.Services.AddScoped<IDiscoveryRequirementRepository, DiscoveryRequirementRepository>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient<ICompletedInterviewCount, CompletedInterviewClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Interview"] ?? "http://localhost:5005/");
+});
 builder.Services.AddScoped<EvidenceApplicationService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>

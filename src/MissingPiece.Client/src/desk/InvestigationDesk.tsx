@@ -6,7 +6,7 @@ import {
   sendInterviewMessage, startInterview,
   type CaseDetail, type CaseSummary, type Clue, type EvidenceItem, type Interview, type Investigation, type Scorecard,
 } from '../api'
-import { failure, isDone, isSuspect, portraitFor, scatter, speakerName, when } from './format'
+import { failure, isDone, isSuspect, portraitFor, tilt, speakerName, when } from './format'
 import { Notebook, Status, Tabs } from './Notebook'
 
 type DeskData = {
@@ -117,6 +117,8 @@ export function InvestigationView() {
 
   const discovered = new Set(investigation?.discoveredEvidence.map(item => item.evidenceId))
   const found = catalog?.filter(item => discovered.has(item.evidenceId)) ?? []
+  const completedInterviews = interviews?.filter(session => isDone(session.status)).length ?? 0
+  const sealsLeft = Math.max(0, completedInterviews * 2 - (investigation?.discoveredEvidence.length ?? 0))
   const visibleClues = clues?.filter(clue => !clue.requiredEvidenceId || discovered.has(clue.requiredEvidenceId)) ?? []
   const open = interviews?.find(session => !isDone(session.status))
   const past = interviews?.filter(session => isDone(session.status)) ?? []
@@ -220,31 +222,35 @@ export function InvestigationView() {
               <>
                 {catalog?.length === 0 && <p>This case has no evidence yet.</p>}
                 <div className="board">
-                  {found.map(item => {
-                    const place = scatter(item.evidenceId)
-                    return (
-                      <article key={item.evidenceId} className={item.isImportant ? 'sticky important' : 'sticky'} style={{ top: place.top, left: place.left, transform: `rotate(${place.rotate}deg)` }}>
-                        <strong>{item.name}</strong>
-                        <span>{item.locationFound}. {item.description}</span>
-                      </article>
-                    )
-                  })}
-                  {visibleClues.map(clue => {
-                    const place = scatter(clue.clueId)
-                    return (
-                      <article key={clue.clueId} className="sticky clue" style={{ top: place.top, left: place.left, transform: `rotate(${place.rotate}deg)` }}>
-                        <strong>{clue.name}</strong>
-                        <span>{clue.description}</span>
-                      </article>
-                    )
-                  })}
+                  {found.map(item => (
+                    <article key={item.evidenceId} className={item.isImportant ? 'sticky important' : 'sticky'} style={{ transform: `rotate(${tilt(item.evidenceId)}deg)` }}>
+                      <strong>{item.name}</strong>
+                      <span>{item.locationFound}. {item.description}</span>
+                    </article>
+                  ))}
+                  {visibleClues.map(clue => (
+                    <article key={clue.clueId} className="sticky clue" style={{ transform: `rotate(${tilt(clue.clueId)}deg)` }}>
+                      <strong>{clue.name}</strong>
+                      <span>{clue.description}</span>
+                    </article>
+                  ))}
                 </div>
+                {catalog?.some(item => !discovered.has(item.evidenceId)) && (
+                  <p className="meta">{sealsLeft === 0 ? 'Complete an interview to unseal more.' : `You can unseal ${sealsLeft} more.`}</p>
+                )}
                 <div className="slips">
                   {catalog?.filter(item => !discovered.has(item.evidenceId)).map(item => (
-                    <button key={item.evidenceId} type="button" className="slip sealed" disabled={busy} onClick={() => run(() => recordDiscovery(id, item.evidenceId))}>
-                      <strong>Sealed · {item.name}</strong>
-                      <span>Break the seal</span>
-                    </button>
+                    sealsLeft === 0 ? (
+                      <article key={item.evidenceId} className="slip sealed">
+                        <strong>Sealed · {item.name}</strong>
+                        <span>Complete an interview to unseal more.</span>
+                      </article>
+                    ) : (
+                      <button key={item.evidenceId} type="button" className="slip sealed" disabled={busy} onClick={() => run(() => recordDiscovery(id, item.evidenceId))}>
+                        <strong>Sealed · {item.name}</strong>
+                        <span>Break the seal</span>
+                      </button>
+                    )
                   ))}
                 </div>
               </>

@@ -8,6 +8,7 @@ public sealed class EvidenceResponse
     public string Description { get; set; } = string.Empty;
     public string LocationFound { get; set; } = string.Empty;
     public bool IsImportant { get; set; }
+    public IReadOnlyList<Guid> RequiredEvidenceIds { get; set; } = [];
 }
 
 public sealed class ClueResponse

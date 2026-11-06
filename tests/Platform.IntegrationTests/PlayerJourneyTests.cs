@@ -73,13 +73,6 @@ public sealed class PlayerJourneyTests(PlatformFixture platform)
             description = "The receipt places him there at 10 PM.",
             requiredEvidenceId = evidenceId,
         }));
-        await ReadAsync(await SendAsync(evidence, player, HttpMethod.Post, "/api/discoveries", new { investigationId, evidenceId }));
-
-        var loaded = await ReadAsync(await SendAsync(investigations, player, HttpMethod.Get, $"/api/investigations/{investigationId}", null));
-        var discovered = loaded.GetProperty("discoveredEvidence");
-        Assert.Equal(1, discovered.GetArrayLength());
-        Assert.Equal(evidenceId, discovered[0].GetProperty("evidenceId").GetGuid());
-
         var session = await ReadAsync(await SendAsync(interviews, player, HttpMethod.Post, "/api/interviews", new
         {
             investigationId,
@@ -94,6 +87,13 @@ public sealed class PlayerJourneyTests(PlatformFixture platform)
         }));
         Assert.Contains(talked.GetProperty("messages").EnumerateArray(), m => m.GetProperty("text").GetString() == "I was at home.");
         await ReadAsync(await SendAsync(interviews, player, HttpMethod.Post, $"/api/interviews/{interviewId}/complete", null));
+
+        await ReadAsync(await SendAsync(evidence, player, HttpMethod.Post, "/api/discoveries", new { investigationId, evidenceId }));
+
+        var loaded = await ReadAsync(await SendAsync(investigations, player, HttpMethod.Get, $"/api/investigations/{investigationId}", null));
+        var discovered = loaded.GetProperty("discoveredEvidence");
+        Assert.Equal(1, discovered.GetArrayLength());
+        Assert.Equal(evidenceId, discovered[0].GetProperty("evidenceId").GetGuid());
 
         await ReadAsync(await SendAsync(progress, player, HttpMethod.Post, "/api/progress", new
         {
