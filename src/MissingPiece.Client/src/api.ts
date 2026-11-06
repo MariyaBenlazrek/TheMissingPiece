@@ -1,4 +1,4 @@
-import { userManager } from './auth'
+import { beginSignIn, userManager } from './auth'
 
 export interface CaseSummary { id: string; title: string; victim: string; date: string; difficulty: string; status: string }
 export interface CaseDetail extends CaseSummary {
@@ -13,18 +13,25 @@ export class ApiError extends Error {
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
-async function call<T>(base: string, path: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(base: string, path: string, init: RequestInit = {}, signInOnAuth = true): Promise<T> {
   const user = await userManager.getUser()
-  if (!user || user.expired) { await userManager.signinRedirect(); throw new ApiError(401, 'Redirecting to sign in') }
+  if (!user || user.expired) {
+    if (signInOnAuth) await beginSignIn()
+    throw new ApiError(401, 'Redirecting to sign in')
+  }
   const res = await fetch(`${base}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.access_token}`, ...init.headers },
   })
-  if (res.status === 401) { await userManager.signinRedirect(); throw new ApiError(401, 'Session expired') }
+  if (res.status === 401) {
+    const problem = await res.json().catch(() => null)
+    throw new ApiError(401, problem?.detail ?? 'Session expired')
+  }
   if (!res.ok) {
     const problem = await res.json().catch(() => null)
     const message = res.status === 403 ? 'You are not allowed to do that.'
       : res.status === 404 ? 'Not found.'
+      : res.status === 502 ? (problem?.detail || 'The suspect is unavailable.')
       : problem?.detail ?? problem?.title ?? `Request failed (${res.status})`
     throw new ApiError(res.status, message)
   }
@@ -48,6 +55,9 @@ export interface Investigation {
   caseId: string
   status: string
   notes: string
+  accusedSuspectId: string | null
+  accusedMotive: string | null
+  accusationSubmittedAt: string | null
   discoveredEvidence: { discoveryId: string; evidenceId: string; discoveredAt: string }[]
 }
 export interface EvidenceItem {
@@ -57,6 +67,13 @@ export interface EvidenceItem {
   description: string
   locationFound: string
   isImportant: boolean
+}
+export interface Clue {
+  clueId: string
+  caseId: string
+  requiredEvidenceId: string | null
+  name: string
+  description: string
 }
 export interface InterviewMessage { id: string; speaker: number | string; text: string; createdAt: string }
 export interface Interview {
@@ -77,6 +94,8 @@ export interface Scorecard {
   totalClues: number
   discoveryPercent: number
   finalScorePercent: number | null
+  accusedCulprit: string | null
+  accusedMotive: string | null
   status: number | string
 }
 
@@ -86,23 +105,43 @@ export const getMe = () => call<UserProfile>(IDENTITY, '/api/users/me')
 export const saveMe = (displayName: string, email: string) =>
   call<UserProfile>(IDENTITY, '/api/users/me', { method: 'PUT', body: JSON.stringify({ displayName, email }) })
 
-export const listInvestigations = () => call<Investigation[]>(INVESTIGATION, '/api/investigations')
+export const listInvestigations = (signInOnAuth = true) =>
+  call<Investigation[]>(INVESTIGATION, '/api/investigations', {}, signInOnAuth)
 export const getInvestigation = (id: string) => call<Investigation>(INVESTIGATION, `/api/investigations/${id}`)
 export const createInvestigation = (caseId: string) =>
   call<Investigation>(INVESTIGATION, '/api/investigations', { method: 'POST', body: JSON.stringify({ caseId }) })
+export const saveNotes = (investigationId: string, notes: string) =>
+  call<Investigation>(INVESTIGATION, `/api/investigations/${investigationId}`, { method: 'PATCH', body: JSON.stringify({ notes }) })
+export const accuseInvestigation = (investigationId: string, suspectId: string, motive: string) =>
+  call<Investigation>(INVESTIGATION, `/api/investigations/${investigationId}/accusation`, {
+    method: 'POST', body: JSON.stringify({ suspectId, motive }),
+  })
 
 export const listEvidence = (caseId: string) => call<EvidenceItem[]>(EVIDENCE, `/api/evidence/case/${caseId}`)
+export const listClues = (caseId: string) => call<Clue[]>(EVIDENCE, `/api/clues/case/${caseId}`)
+export const recordDiscovery = (investigationId: string, evidenceId: string) =>
+  call<unknown>(EVIDENCE, '/api/discoveries', { method: 'POST', body: JSON.stringify({ investigationId, evidenceId }) })
 
 export const listInterviews = (investigationId: string) =>
   call<Interview[]>(INTERVIEW, `/api/interviews?investigationId=${investigationId}`)
 export const startInterview = (investigationId: string, suspectId: string, suspectName: string) =>
   call<Interview>(INTERVIEW, '/api/interviews', { method: 'POST', body: JSON.stringify({ investigationId, suspectId, suspectName }) })
-export const sendInterviewMessage = (id: string, text: string) =>
-  call<Interview>(INTERVIEW, `/api/interviews/${id}/messages`, { method: 'POST', body: JSON.stringify({ text }) })
+export const sendInterviewMessage = (id: string, text: string, evidenceNames: string[]) =>
+  call<Interview>(INTERVIEW, `/api/interviews/${id}/messages`, {
+    method: 'POST', body: JSON.stringify({ text, evidenceNames }),
+  })
 export const completeInterview = (id: string) =>
   call<Interview>(INTERVIEW, `/api/interviews/${id}/complete`, { method: 'POST', body: '{}' })
 
+export const accuseProgress = (investigationId: string, culprit: string, motive: string) =>
+  call<Scorecard>(PROGRESS, `/api/progress/${investigationId}/accusation`, {
+    method: 'POST', body: JSON.stringify({ culprit, motive }),
+  })
+
 export async function getScorecard(investigationId: string): Promise<Scorecard | null> {
-  try { return await call<Scorecard>(PROGRESS, `/api/progress/${investigationId}`) }
-  catch (e) { if (e instanceof ApiError && e.status === 404) return null; throw e }
+  try { return await call<Scorecard>(PROGRESS, `/api/progress/${investigationId}`, {}, false) }
+  catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 401 || e.status === 403)) return null
+    throw e
+  }
 }

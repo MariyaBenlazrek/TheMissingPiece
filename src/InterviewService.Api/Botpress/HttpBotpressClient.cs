@@ -1,9 +1,7 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using InterviewService.Api.Auth;
-using Microsoft.IdentityModel.Tokens;
 
 namespace InterviewService.Api.Botpress;
 
@@ -19,6 +17,7 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
     public async Task<string> StartAsync(string ownerSubject, string suspectName, CancellationToken ct)
     {
         var key = UserKey(ownerSubject);
+        using (var created = await SendAsync(HttpMethod.Post, "users/get-or-create", key, new { name = ownerSubject }, ct)) { }
         using var response = await SendAsync(HttpMethod.Post, "conversations", key, new { }, ct);
         using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
         return Require(ReadString(doc.RootElement, "conversation", "id") ?? ReadString(doc.RootElement, "id"), "conversation id");
@@ -50,10 +49,24 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
     {
         if (_encryptionKey.Length < 16)
             throw new BotpressException("Botpress encryption key must be at least 16 characters.");
-        var credentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_encryptionKey)), SecurityAlgorithms.HmacSha256);
-        return new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
-            claims: [new Claim("id", ownerSubject)], signingCredentials: credentials));
+        var header = Base64Url("{\"alg\":\"HS256\",\"typ\":\"JWT\"}"u8.ToArray());
+        var payload = Base64Url(JsonSerializer.SerializeToUtf8Bytes(new { id = BotpressUserId(ownerSubject) }));
+        var data = Encoding.ASCII.GetBytes($"{header}.{payload}");
+        var signature = Base64Url(HMACSHA256.HashData(Encoding.UTF8.GetBytes(_encryptionKey), data));
+        return $"{header}.{payload}.{signature}";
     }
+
+    /// <summary>Botpress rejects a user id shorter than 28 characters. A short subject is expanded to a stable hash.</summary>
+    private static string BotpressUserId(string ownerSubject)
+    {
+        var subject = ownerSubject.Trim();
+        return subject.Length >= 28
+            ? subject
+            : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(subject))).ToLowerInvariant();
+    }
+
+    private static string Base64Url(ReadOnlySpan<byte> bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private async Task<HashSet<string>> MessageIdsAsync(string conversationId, string userKey, CancellationToken ct)
     {
@@ -79,7 +92,7 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
         {
             var id = ReadString(message, "id");
             if (id is null || id == sentId || existingIds.Contains(id)) continue;
-            if (ReadString(message, "userId") == ownerSubject) continue;
+            if (ReadString(message, "userId") == BotpressUserId(ownerSubject)) continue;
             if (message.TryGetProperty("payload", out var payload)
                 && payload.TryGetProperty("type", out var type) && type.GetString() == "text"
                 && payload.TryGetProperty("text", out var body) && !string.IsNullOrWhiteSpace(body.GetString()))
@@ -107,8 +120,10 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
         }
         if (!response.IsSuccessStatusCode)
         {
+            var responseBody = await response.Content.ReadAsStringAsync(ct);
+            var status = (int)response.StatusCode;
             response.Dispose();
-            throw new BotpressException("Botpress rejected the interview request.");
+            throw new BotpressException(Reason(status, responseBody));
         }
         return response;
     }
@@ -124,4 +139,19 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
 
     private static string Require(string? value, string field) =>
         string.IsNullOrWhiteSpace(value) ? throw new BotpressException($"Botpress did not return a {field}.") : value;
+
+    private static string Reason(int status, string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.String)
+            {
+                var text = message.GetString();
+                if (!string.IsNullOrWhiteSpace(text)) return text!.Length <= 200 ? text : text[..200];
+            }
+        }
+        catch (JsonException) { }
+        return $"Botpress returned {status}.";
+    }
 }
