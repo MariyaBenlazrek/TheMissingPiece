@@ -57,7 +57,7 @@ public class InterviewAppService(IInterviewRepository repo, IBotpressClient bot,
         try
         {
             replies = await bot.SendAsync(session.BotpressConversationId ?? "", session.OwnerSubject, request.Text.Trim(),
-                request.EvidenceNames ?? [], ct);
+                request.EvidenceNames ?? [], session.SuspectName, request.SuspectOccupation, request.SuspectRelationship, ct);
         }
         catch (BotpressException)
         {

@@ -23,11 +23,14 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
         return Require(ReadString(doc.RootElement, "conversation", "id") ?? ReadString(doc.RootElement, "id"), "conversation id");
     }
 
-    public async Task<IReadOnlyList<string>> SendAsync(string conversationId, string ownerSubject, string text, IReadOnlyList<string> evidenceNames, CancellationToken ct)
+    public async Task<IReadOnlyList<string>> SendAsync(string conversationId, string ownerSubject, string text, IReadOnlyList<string> evidenceNames, string suspectName, string? occupation, string? relationship, CancellationToken ct)
     {
         var key = UserKey(ownerSubject);
         var existing = await MessageIdsAsync(conversationId, key, ct);
-        var spoken = evidenceNames.Count == 0 ? text : $"{text}\n\nDiscovered evidence: {string.Join(", ", evidenceNames)}";
+        var role = string.IsNullOrWhiteSpace(occupation)
+            ? $"You are {suspectName}."
+            : $"You are {suspectName}, {occupation}, {relationship} to the victim.";
+        var spoken = evidenceNames.Count == 0 ? $"{role}\n\n{text}" : $"{role}\n\n{text}\n\nDiscovered evidence: {string.Join(", ", evidenceNames)}";
         using var sent = await SendAsync(HttpMethod.Post, "messages", key, new
         {
             conversationId,

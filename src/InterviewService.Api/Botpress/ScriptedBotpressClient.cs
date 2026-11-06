@@ -8,6 +8,6 @@ public class ScriptedBotpressClient : IBotpressClient
     public Task<string> StartAsync(string ownerSubject, string suspectName, CancellationToken ct) =>
         Task.FromResult("scripted");
 
-    public Task<IReadOnlyList<string>> SendAsync(string conversationId, string ownerSubject, string text, IReadOnlyList<string> evidenceNames, CancellationToken ct) =>
+    public Task<IReadOnlyList<string>> SendAsync(string conversationId, string ownerSubject, string text, IReadOnlyList<string> evidenceNames, string suspectName, string? occupation, string? relationship, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<string>>([Reply]);
 }

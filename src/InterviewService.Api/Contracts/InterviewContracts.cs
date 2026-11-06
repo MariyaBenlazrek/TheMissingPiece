@@ -10,7 +10,9 @@ public record StartInterviewRequest(
 
 public record SendMessageRequest(
     [Required] string Text,
-    IReadOnlyList<string>? EvidenceNames);
+    IReadOnlyList<string>? EvidenceNames,
+    [StringLength(200)] string? SuspectOccupation,
+    [StringLength(200)] string? SuspectRelationship);
 
 public record MessageResponse(Guid Id, Speaker Speaker, string Text, DateTime CreatedAt);
 

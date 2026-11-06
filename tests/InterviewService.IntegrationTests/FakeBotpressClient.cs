@@ -11,7 +11,7 @@ public class FakeBotpressClient : IBotpressClient
     public Task<string> StartAsync(string ownerSubject, string suspectName, CancellationToken ct) =>
         Task.FromResult("fake-conversation");
 
-    public Task<IReadOnlyList<string>> SendAsync(string conversationId, string ownerSubject, string text, IReadOnlyList<string> evidenceNames, CancellationToken ct) =>
+    public Task<IReadOnlyList<string>> SendAsync(string conversationId, string ownerSubject, string text, IReadOnlyList<string> evidenceNames, string suspectName, string? occupation, string? relationship, CancellationToken ct) =>
         Fail ? throw new BotpressException("Botpress is down.") : Task.FromResult<IReadOnlyList<string>>(["I was at home."]);
 }
 

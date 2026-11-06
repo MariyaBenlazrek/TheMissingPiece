@@ -126,9 +126,11 @@ export const listInterviews = (investigationId: string) =>
   call<Interview[]>(INTERVIEW, `/api/interviews?investigationId=${investigationId}`)
 export const startInterview = (investigationId: string, suspectId: string, suspectName: string) =>
   call<Interview>(INTERVIEW, '/api/interviews', { method: 'POST', body: JSON.stringify({ investigationId, suspectId, suspectName }) })
-export const sendInterviewMessage = (id: string, text: string, evidenceNames: string[]) =>
+export const sendInterviewMessage = (
+  id: string, text: string, evidenceNames: string[], occupation?: string, relationship?: string,
+) =>
   call<Interview>(INTERVIEW, `/api/interviews/${id}/messages`, {
-    method: 'POST', body: JSON.stringify({ text, evidenceNames }),
+    method: 'POST', body: JSON.stringify({ text, evidenceNames, suspectOccupation: occupation, suspectRelationship: relationship }),
   })
 export const completeInterview = (id: string) =>
   call<Interview>(INTERVIEW, `/api/interviews/${id}/complete`, { method: 'POST', body: '{}' })

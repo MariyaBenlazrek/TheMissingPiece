@@ -139,7 +139,8 @@ export function InvestigationView() {
     setError(undefined)
     setAsking(true)
     try {
-      await sendInterviewMessage(open.id, text, found.map(item => item.name))
+      const voice = caseDetail?.suspects.find(item => item.id === open.suspectId)
+      await sendInterviewMessage(open.id, text, found.map(item => item.name), voice?.occupation, voice?.relationshipToVictim)
       setMessage('')
       await reload()
     } catch (e) {
