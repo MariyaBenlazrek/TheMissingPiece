@@ -89,7 +89,7 @@ export function CaseBriefing() {
           <p className="meta">Victim {data.victim} · {data.date} · {data.difficulty}</p>
           {person && (
             <article className="dossier">
-              <img src={portraitFor(person.id)} alt="" />
+              <img src={portraitFor(person.name)} alt="" />
               <div>
                 <h3>{person.name}</h3>
                 <p><span>Occupation</span> {person.occupation}</p>

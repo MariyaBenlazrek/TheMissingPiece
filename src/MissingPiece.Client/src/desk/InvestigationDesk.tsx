@@ -198,7 +198,7 @@ export function InvestigationView() {
           <div role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'dossiers' && person && (
               <article className="dossier">
-                <img src={portraitFor(person.id)} alt="" />
+                <img src={portraitFor(person.name)} alt="" />
                 <div>
                   <h3>{person.name}</h3>
                   <p><span>Occupation</span> {person.occupation}</p>
@@ -257,7 +257,7 @@ export function InvestigationView() {
                   <ol className="dialogue">
                     {transcript.messages.map(line => (
                       <li key={line.id} className={isSuspect(line.speaker) ? 'suspect' : 'you'}>
-                        {isSuspect(line.speaker) && <img src={portraitFor(transcript.suspectId)} alt="" />}
+                        {isSuspect(line.speaker) && <img src={portraitFor(transcript.suspectName)} alt="" />}
                         <div>
                           <strong>{speakerName(line.speaker, transcript.suspectName)}</strong>
                           <p>{line.text}</p>

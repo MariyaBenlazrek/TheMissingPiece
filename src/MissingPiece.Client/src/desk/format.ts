@@ -1,4 +1,15 @@
-const portraits = ['/art/bust-a.jpg', '/art/bust-b.jpg', '/art/bust-c.jpg']
+const namedPortraits: Record<string, string> = {
+  james: '/art/james.jpg',
+  'margaret blackwood': '/art/margaret.jpg',
+  'edward blackwood': '/art/edward.jpg',
+  'dr. helen crowe': '/art/helen.jpg',
+  'clara voss': '/art/clara.jpg',
+  'thomas reed': '/art/thomas.jpg',
+  'agnes pike': '/art/agnes.jpg',
+  'walter hale': '/art/walter.jpg',
+}
+
+const fallbackPortraits = ['/art/bust-a.jpg', '/art/bust-b.jpg', '/art/bust-c.jpg']
 
 function hash(id: string) {
   let h = 2166136261
@@ -6,8 +17,9 @@ function hash(id: string) {
   return h >>> 0
 }
 
-export function portraitFor(id: string) {
-  return portraits[hash(id) % portraits.length]
+export function portraitFor(name: string) {
+  const key = name.trim().toLowerCase()
+  return namedPortraits[key] ?? fallbackPortraits[hash(key) % fallbackPortraits.length]
 }
 
 export function scatter(id: string) {
