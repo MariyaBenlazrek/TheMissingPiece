@@ -3,7 +3,7 @@ using ProgressService.Domain.Enums;
 
 namespace ProgressService.Domain.Services;
 
-/// <summary>Pure score from in-memory counts. A match is the stored text containing the trimmed accused text.</summary>
+/// <summary>Pure score from in-memory counts. The person matches when the hidden solution contains their name. The reason is not scored.</summary>
 public static class ProgressCalculator
 {
     public static int DiscoveryPercent(InvestigationProgress progress) =>
@@ -13,8 +13,7 @@ public static class ProgressCalculator
     {
         if (progress.Status != ProgressStatus.Completed) return null;
         var score = 0.70 * DiscoveryRatio(progress)
-            + (Matches(progress.Culprit, progress.AccusedCulprit) ? 0.15 : 0)
-            + (Matches(progress.Motive, progress.AccusedMotive) ? 0.15 : 0);
+            + (Matches(progress.Culprit, progress.AccusedCulprit) ? 0.30 : 0);
         return Percent(score);
     }
 

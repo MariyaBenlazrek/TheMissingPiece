@@ -24,7 +24,7 @@ public class ProgressController(IProgressAppService progress) : ControllerBase
     [ProducesResponseType<ProgressResponse>(200), ProducesResponseType(403), ProducesResponseType(404)]
     public async Task<ActionResult<ProgressResponse>> Get(Guid investigationId, CancellationToken ct)
     {
-        var scorecard = await progress.GetAsync(investigationId, ct);
+        var scorecard = await progress.GetAsync(investigationId, Subject, ct);
         if (scorecard is null) return NotFound();
         if (scorecard.OwnerSubject != Subject && !User.HasScope(ScopePolicies.Admin)) return Forbid();
         return Ok(scorecard);
@@ -49,7 +49,7 @@ public class ProgressController(IProgressAppService progress) : ControllerBase
     }
 
     /// <summary>Submits the one accusation and completes the scorecard.</summary>
-    [HttpPost("{investigationId:guid}/accusation"), Authorize(Policy = ScopePolicies.Write)]
+    [HttpPost("{investigationId:guid}/accusation"), Authorize(Policy = ScopePolicies.Read)]
     [ProducesResponseType<ProgressResponse>(200), ProducesResponseType(400), ProducesResponseType(403), ProducesResponseType(404)]
     public async Task<ActionResult<ProgressResponse>> Accuse(Guid investigationId, AccusationRequest request, CancellationToken ct)
     {
@@ -59,7 +59,7 @@ public class ProgressController(IProgressAppService progress) : ControllerBase
 
     private async Task<ActionResult?> OwnAsync(Guid investigationId, CancellationToken ct)
     {
-        var scorecard = await progress.GetAsync(investigationId, ct);
+        var scorecard = await progress.GetAsync(investigationId, Subject, ct);
         if (scorecard is null) return NotFound();
         return scorecard.OwnerSubject == Subject ? null : Forbid();
     }

@@ -21,7 +21,9 @@ public record AccusationRequest(
     [Required, StringLength(200)] string Culprit,
     [Required, StringLength(200)] string Motive);
 
-/// <summary>Public scorecard. The hidden culprit and motive are never included.</summary>
+public record GuessResponse(int Number, string SuspectName, string Reason, bool Correct);
+
+/// <summary>Public scorecard. The hidden solution is never included. The culprit name appears only after three wrong guesses.</summary>
 public record ProgressResponse(
     Guid Id,
     Guid InvestigationId,
@@ -36,4 +38,6 @@ public record ProgressResponse(
     string? AccusedMotive,
     ProgressStatus Status,
     int DiscoveryPercent,
-    int? FinalScorePercent);
+    int? FinalScorePercent,
+    IReadOnlyList<GuessResponse> Attempts,
+    string? RevealedCulprit);

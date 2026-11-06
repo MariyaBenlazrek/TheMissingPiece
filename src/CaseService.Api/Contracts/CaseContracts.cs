@@ -23,6 +23,8 @@ public record LocationResponse(Guid Id, string Name, string Description);
 
 public record CaseSummaryResponse(Guid Id, string Title, string Victim, DateOnly Date, Difficulty Difficulty, CaseStatus Status);
 
+public record CaseSolutionResponse(string Solution, IReadOnlyList<string> SuspectNames);
+
 public record CaseDetailResponse(
     Guid Id, string Title, string Description, string Victim, DateOnly Date, Difficulty Difficulty, CaseStatus Status,
     IReadOnlyList<SuspectResponse> Suspects, IReadOnlyList<LocationResponse> Locations);

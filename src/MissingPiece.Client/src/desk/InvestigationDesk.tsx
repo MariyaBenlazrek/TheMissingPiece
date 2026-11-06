@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  ApiError, accuseInvestigation, accuseProgress, completeInterview, getCase, getInvestigation, getScorecard,
+  accuseInvestigation, accuseProgress, completeInterview, getCase, getInvestigation, getScorecard,
   listCases, listClues, listEvidence, listInterviews, listInvestigations, recordDiscovery, saveNotes,
   sendInterviewMessage, startInterview,
   type CaseDetail, type CaseSummary, type Clue, type EvidenceItem, type Interview, type Investigation, type Scorecard,
@@ -176,12 +176,9 @@ export function InvestigationView() {
       return
     }
     await run(async () => {
-      await accuseInvestigation(id, suspect.id, written)
-      try {
-        await accuseProgress(id, suspect.name, written)
-      } catch (e) {
-        if (!(e instanceof ApiError && (e.status === 403 || e.status === 404))) throw e
-      }
+      const score = await accuseProgress(id, suspect.name, written)
+      if (isDone(score.status)) await accuseInvestigation(id, suspect.id, written)
+      setMotive('')
     })
   }
 
@@ -328,26 +325,22 @@ export function InvestigationView() {
                     {scorecard.finalScorePercent !== null && <li><strong>Final score</strong><span>{scorecard.finalScorePercent}%</span></li>}
                   </ul>
                 ) : <p>No scorecard has been opened for this investigation yet.</p>}
-                {investigation.accusedSuspectId ? (
-                  <>
-                    <p className="verdict">Accused {caseDetail.suspects.find(item => item.id === investigation.accusedSuspectId)?.name ?? 'a suspect'}: {investigation.accusedMotive}</p>
-                    {scorecard && !scorecard.accusedCulprit && investigation.accusedMotive && (
-                      <button type="button" disabled={busy} onClick={() => run(() => accuseProgress(id, caseDetail.suspects.find(item => item.id === investigation.accusedSuspectId)?.name ?? '', investigation.accusedMotive ?? ''))}>
-                        Record the score
-                      </button>
-                    )}
-                  </>
-                ) : (
+                {(scorecard?.attempts ?? []).map(attempt => (
+                  <p key={attempt.number} className="verdict">{attempt.correct ? 'Right' : 'Wrong'} — {attempt.suspectName}: {attempt.reason}</p>
+                ))}
+                {scorecard?.revealedCulprit && <p className="verdict">It was {scorecard.revealedCulprit}.</p>}
+                {(scorecard && isDone(scorecard.status)) || investigation.accusedSuspectId ? null : (
                   <form onSubmit={fileAccusation}>
+                    <p className="meta">Guesses left: {3 - (scorecard?.attempts?.length ?? 0)}</p>
                     <label>Suspect
                       <select value={accusedId} onChange={e => setAccusedId(e.target.value)}>
                         {caseDetail.suspects.map(suspect => <option key={suspect.id} value={suspect.id}>{suspect.name}</option>)}
                       </select>
                     </label>
-                    <label>Motive
+                    <label>Reason
                       <textarea value={motive} maxLength={200} onChange={e => setMotive(e.target.value)} />
                     </label>
-                    <button type="submit" disabled={busy}>File the accusation</button>
+                    <button type="submit" disabled={busy}>File the guess</button>
                   </form>
                 )}
               </article>

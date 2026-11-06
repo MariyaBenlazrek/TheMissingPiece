@@ -94,7 +94,14 @@ public class ProgressFlowTests : IClassFixture<ApiFactory>
 
         var missed = await CreateAsync();
         await _owner.PutAsJsonAsync($"/api/progress/{missed.InvestigationId}/counts", new UpdateCountsRequest(3, 3, 3));
-        var wrong = await _owner.PostAsJsonAsync($"/api/progress/{missed.InvestigationId}/accusation", new AccusationRequest("someone else", "revenge"));
+        var firstWrong = await _owner.PostAsJsonAsync($"/api/progress/{missed.InvestigationId}/accusation", new AccusationRequest("someone else", "revenge"));
+        var firstBody = await firstWrong.Content.ReadAsStringAsync();
+        var firstScore = JsonSerializer.Deserialize<ProgressResponse>(firstBody, JsonSerializerOptions.Web);
+        Assert.Equal(ProgressStatus.InProgress, firstScore!.Status);
+        Assert.Null(firstScore.FinalScorePercent);
+        Assert.DoesNotContain("hidden-culprit-secret", firstBody);
+        await _owner.PostAsJsonAsync($"/api/progress/{missed.InvestigationId}/accusation", new AccusationRequest("another person", "jealousy"));
+        var wrong = await _owner.PostAsJsonAsync($"/api/progress/{missed.InvestigationId}/accusation", new AccusationRequest("a stranger", "debt"));
         Assert.Equal(70, (await wrong.Content.ReadFromJsonAsync<ProgressResponse>())!.FinalScorePercent);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await _owner.PostAsJsonAsync($"/api/progress/{matched.InvestigationId}/accusation", new AccusationRequest("culprit-secret", "motive-secret"))).StatusCode);

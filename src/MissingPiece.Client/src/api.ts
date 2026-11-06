@@ -98,6 +98,8 @@ export interface Scorecard {
   accusedCulprit: string | null
   accusedMotive: string | null
   status: number | string
+  attempts?: { number: number; suspectName: string; reason: string; correct: boolean }[]
+  revealedCulprit: string | null
 }
 
 export const listCases = () => call<CaseSummary[]>(CASE, '/api/cases')

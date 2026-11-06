@@ -4,9 +4,14 @@ namespace ProgressService.Api.Services;
 
 public record LiveCounts(int Evidence, int TotalEvidence, int Suspects, int TotalSuspects, int Clues, int TotalClues);
 
+public record InvestigationRef(Guid CaseId, string UserId);
+public record CaseSolution(string Solution, IReadOnlyList<string> SuspectNames);
+
 public interface IProgressSources
 {
     Task<LiveCounts?> TryLoadAsync(Guid investigationId, CancellationToken cancellationToken = default);
+    Task<InvestigationRef?> TryInvestigationAsync(Guid investigationId, CancellationToken cancellationToken = default);
+    Task<CaseSolution?> TrySolutionAsync(Guid caseId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Reads live counts from Investigation, Case, Evidence, and Interview. Returns null if any call fails.</summary>
@@ -52,6 +57,39 @@ public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor acces
         }
     }
 
+    public async Task<InvestigationRef?> TryInvestigationAsync(Guid investigationId, CancellationToken cancellationToken = default)
+    {
+        var investigation = await GetAsync<InvestigationRow>(config["Services:Investigation"] ?? "http://localhost:5003/",
+            $"api/investigations/{investigationId}", cancellationToken);
+        return investigation is null || investigation.CaseId == Guid.Empty || string.IsNullOrWhiteSpace(investigation.UserId)
+            ? null
+            : new InvestigationRef(investigation.CaseId, investigation.UserId);
+    }
+
+    public async Task<CaseSolution?> TrySolutionAsync(Guid caseId, CancellationToken cancellationToken = default)
+    {
+        var key = config["Services:Key"];
+        if (string.IsNullOrWhiteSpace(key)) return null;
+        try
+        {
+            var client = http.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(2);
+            client.BaseAddress = new Uri(config["Services:Case"] ?? "http://localhost:5002/");
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/cases/{caseId}/solution");
+            request.Headers.TryAddWithoutValidation("X-Service-Key", key);
+            var response = await client.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode) return null;
+            var body = await response.Content.ReadFromJsonAsync<SolutionRow>(Json, cancellationToken);
+            return body is null || string.IsNullOrWhiteSpace(body.Solution)
+                ? null
+                : new CaseSolution(body.Solution, body.SuspectNames ?? []);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     private async Task<T?> GetAsync<T>(string baseAddress, string path, CancellationToken cancellationToken)
     {
         var client = http.CreateClient();
@@ -67,6 +105,8 @@ public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor acces
     }
 
     private sealed class CaseRef { public Guid CaseId { get; set; } }
+    private sealed class InvestigationRow { public Guid CaseId { get; set; } public string? UserId { get; set; } }
+    private sealed class SolutionRow { public string? Solution { get; set; } public List<string>? SuspectNames { get; set; } }
     private sealed class CaseDetail { public List<IdRef>? Suspects { get; set; } }
     private sealed class IdRef { public Guid EvidenceId { get; set; } }
     private sealed class ClueRef { public Guid? RequiredEvidenceId { get; set; } }
