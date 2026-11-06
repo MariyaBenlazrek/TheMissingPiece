@@ -73,6 +73,11 @@ main { max-width: 68rem; margin: 0 auto; }
 .ink-error { color: #8d2b2b; }
 .saved { color: #2f5d38; }
 .waiting { font-family: var(--script); font-size: 1.35rem; }
+.waiting.float { display: inline-block; animation: float 1.6s ease-in-out infinite; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-.45rem); }
+}
 
 .tabs { display: flex; gap: .35rem; flex-wrap: wrap; margin: .4rem 0 1rem; }
 .tabs button {
@@ -239,4 +244,5 @@ input, select, textarea {
 
 @media (prefers-reduced-motion: reduce) {
   .slip, .profile-card, .stamps li { transform: none; }
+  .waiting.float { animation: none; }
 }

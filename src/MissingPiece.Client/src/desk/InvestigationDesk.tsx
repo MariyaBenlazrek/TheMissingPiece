@@ -208,9 +208,13 @@ export function InvestigationView() {
                       <button type="button" onClick={() => setDossier(index => (index + 1) % caseDetail.suspects.length)}>Next</button>
                     </div>
                   )}
-                  <button type="button" disabled={busy || (!!open && open.suspectId !== person.id)} onClick={() => open?.suspectId === person.id ? setTab('interview') : begin(person.id)}>
-                    {open?.suspectId === person.id ? 'Return to the interview' : 'Question this suspect'}
-                  </button>
+                  {open && open.suspectId !== person.id ? (
+                    <p className="meta">Finish up the currently started interview to start a new one</p>
+                  ) : (
+                    <button type="button" disabled={busy} onClick={() => open?.suspectId === person.id ? setTab('interview') : begin(person.id)}>
+                      {open?.suspectId === person.id ? 'Return to the interview' : 'Question this suspect'}
+                    </button>
+                  )}
                 </div>
               </article>
             )}
@@ -268,14 +272,18 @@ export function InvestigationView() {
                       </li>
                     ))}
                   </ol>
-                  {asking && <p className="waiting">{transcript.suspectName} is considering the question…</p>}
+                  {asking && <p className="waiting float">{transcript.suspectName} is considering the question…</p>}
                   {open && (
                     <form className="ask" onSubmit={ask}>
                       <label>Question
                         <input value={message} onChange={e => setMessage(e.target.value)} disabled={asking} />
                       </label>
-                      <button type="submit" disabled={asking}>Send</button>
-                      <button type="button" disabled={busy || asking} onClick={() => run(() => completeInterview(open.id))}>Complete interview</button>
+                      {!asking && (
+                        <>
+                          <button type="submit">Send</button>
+                          <button type="button" disabled={busy} onClick={() => run(() => completeInterview(open.id))}>Complete interview</button>
+                        </>
+                      )}
                     </form>
                   )}
                   {past.length > 0 && (
