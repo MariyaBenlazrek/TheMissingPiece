@@ -23,6 +23,10 @@ builder.Services.AddScoped<IInterviewAppService, InterviewAppService>();
 
 if (string.IsNullOrWhiteSpace(builder.Configuration["Botpress:WebhookId"]))
     builder.Services.AddSingleton<IBotpressClient, ScriptedBotpressClient>();
+else if (string.IsNullOrWhiteSpace(builder.Configuration["Botpress:EncryptionKey"])
+    || builder.Configuration["Botpress:EncryptionKey"]!.Length < 16)
+    throw new InvalidOperationException(
+        "Botpress:EncryptionKey must be at least 16 characters when Botpress:WebhookId is set.");
 else
     builder.Services.AddHttpClient<IBotpressClient, HttpBotpressClient>();
 
