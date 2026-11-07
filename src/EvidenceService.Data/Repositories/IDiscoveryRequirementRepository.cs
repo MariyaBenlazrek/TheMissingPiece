@@ -8,6 +8,10 @@ public interface IDiscoveryRequirementRepository
         Guid evidenceId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<DiscoveryRequirement>> GetByEvidenceIdsAsync(
+        IReadOnlyCollection<Guid> evidenceIds,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         DiscoveryRequirement requirement,
         CancellationToken cancellationToken = default);

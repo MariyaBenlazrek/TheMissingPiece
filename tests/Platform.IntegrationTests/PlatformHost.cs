@@ -20,7 +20,7 @@ public sealed class PlatformHost<TProgram>(string connectionName, IReadOnlyDicti
         {
             TestAuth.Use(services);
             // Typed clients are named after the service interface. Progress uses the default client.
-            foreach (var name in new[] { "ICaseClient", "IEvidenceClient", "IInvestigationLookup", "" })
+            foreach (var name in new[] { "ICaseClient", "IEvidenceClient", "IInvestigationLookup", "ICompletedInterviewCount", "" })
             {
                 services.AddHttpClient(name)
                     .ConfigurePrimaryHttpMessageHandler(() => new ForwardingHandler(router));

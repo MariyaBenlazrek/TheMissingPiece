@@ -13,6 +13,7 @@ public interface ICaseAppService
     Task<CaseDetailResponse?> AddSuspectAsync(Guid id, AddSuspectRequest r, CancellationToken ct);
     Task<CaseDetailResponse?> AddLocationAsync(Guid id, AddLocationRequest r, CancellationToken ct);
     Task<CaseDetailResponse?> SetPublishedAsync(Guid id, bool published, CancellationToken ct);
+    Task<CaseSolutionResponse?> GetSolutionAsync(Guid id, CancellationToken ct);
 }
 
 public class CaseAppService(ICaseRepository repo) : ICaseAppService
@@ -43,6 +44,12 @@ public class CaseAppService(ICaseRepository repo) : ICaseAppService
 
     public Task<CaseDetailResponse?> SetPublishedAsync(Guid id, bool published, CancellationToken ct) =>
         MutateAsync(id, c => { if (published) c.Publish(); else c.Unpublish(); }, ct);
+
+    public async Task<CaseSolutionResponse?> GetSolutionAsync(Guid id, CancellationToken ct)
+    {
+        var c = await repo.GetAsync(id, ct);
+        return c is null ? null : new CaseSolutionResponse(c.Solution, c.Suspects.Select(s => s.Name).ToList());
+    }
 
     private async Task<CaseDetailResponse?> MutateAsync(Guid id, Action<Case> change, CancellationToken ct)
     {

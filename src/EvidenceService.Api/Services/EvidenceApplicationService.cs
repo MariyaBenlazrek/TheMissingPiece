@@ -11,30 +11,40 @@ public sealed class EvidenceApplicationService
     private readonly IClueRepository _clueRepository;
     private readonly IDiscoveredEvidenceRepository _discoveryRepository;
     private readonly IDiscoveryRequirementRepository _requirementRepository;
+    private readonly ICompletedInterviewCount _completedInterviews;
 
     public EvidenceApplicationService(
         IEvidenceRepository evidenceRepository,
         IClueRepository clueRepository,
         IDiscoveredEvidenceRepository discoveryRepository,
-        IDiscoveryRequirementRepository requirementRepository)
+        IDiscoveryRequirementRepository requirementRepository,
+        ICompletedInterviewCount completedInterviews)
     {
         _evidenceRepository = evidenceRepository;
         _clueRepository = clueRepository;
         _discoveryRepository = discoveryRepository;
         _requirementRepository = requirementRepository;
+        _completedInterviews = completedInterviews;
     }
 
     public async Task<EvidenceResponse> GetEvidenceAsync(Guid evidenceId)
     {
         var evidence = await _evidenceRepository.GetAsync(evidenceId)
             ?? throw new KeyNotFoundException($"Evidence {evidenceId} not found.");
-        return MapEvidence(evidence);
+        var requirements = await _requirementRepository.GetByEvidenceAsync(evidenceId);
+        return MapEvidence(evidence, requirements.Select(item => item.RequiredEvidenceId).ToArray());
     }
 
     public async Task<IReadOnlyList<EvidenceResponse>> GetEvidenceByCaseAsync(Guid caseId)
     {
         var evidence = await _evidenceRepository.GetByCaseAsync(caseId);
-        return evidence.Select(MapEvidence).ToArray();
+        var requirements = await _requirementRepository.GetByEvidenceIdsAsync(evidence.Select(item => item.EvidenceId).ToArray());
+        var requiredByEvidence = requirements
+            .GroupBy(item => item.EvidenceId)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<Guid>)group.Select(item => item.RequiredEvidenceId).ToArray());
+        return evidence
+            .Select(item => MapEvidence(item, requiredByEvidence.GetValueOrDefault(item.EvidenceId) ?? []))
+            .ToArray();
     }
 
     public async Task<EvidenceResponse> CreateEvidenceAsync(CreateEvidenceRequest request)
@@ -81,6 +91,11 @@ public sealed class EvidenceApplicationService
         if (await _discoveryRepository.ExistsAsync(request.InvestigationId, request.EvidenceId))
             throw new DuplicateDiscoveryException("Evidence already discovered for this investigation.");
 
+        var discovered = await _discoveryRepository.GetByInvestigationAsync(request.InvestigationId);
+        var completed = await _completedInterviews.CountCompletedAsync(request.InvestigationId);
+        if (discovered.Count >= completed * 2)
+            throw new DiscoveryNotEarnedException("Complete an interview before unsealing more evidence.");
+
         await _discoveryRepository.AddAsync(discovery);
         return MapDiscovery(discovery);
     }
@@ -91,14 +106,15 @@ public sealed class EvidenceApplicationService
             throw new KeyNotFoundException($"Evidence {evidenceId} not found.");
     }
 
-    private static EvidenceResponse MapEvidence(Evidence e) => new()
+    private static EvidenceResponse MapEvidence(Evidence e, IReadOnlyList<Guid>? requiredEvidenceIds = null) => new()
     {
         EvidenceId = e.EvidenceId,
         CaseId = e.CaseId,
         Name = e.Name,
         Description = e.Description,
         LocationFound = e.LocationFound,
-        IsImportant = e.IsImportant
+        IsImportant = e.IsImportant,
+        RequiredEvidenceIds = requiredEvidenceIds ?? []
     };
 
     private static ClueResponse MapClue(Clue c) => new()

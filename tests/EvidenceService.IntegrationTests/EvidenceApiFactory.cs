@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using EvidenceService.Api.Services;
 using EvidenceService.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
@@ -41,6 +42,8 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<EvidenceDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<EvidenceDbContext>>();
             services.AddDbContext<EvidenceDbContext>(options => options.UseSqlite(_connection));
+            services.RemoveAll<ICompletedInterviewCount>();
+            services.AddSingleton<ICompletedInterviewCount, MutableCompletedInterviews>();
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 options.Authority = null;
@@ -96,4 +99,12 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
         var token = tokenHandler.CreateToken(tokenDescriptor);
         return tokenHandler.WriteToken(token);
     }
+}
+
+public sealed class MutableCompletedInterviews : ICompletedInterviewCount
+{
+    public int Completed { get; set; } = 100;
+
+    public Task<int> CountCompletedAsync(Guid investigationId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Completed);
 }

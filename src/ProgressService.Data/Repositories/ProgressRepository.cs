@@ -7,10 +7,11 @@ namespace ProgressService.Data.Repositories;
 public class ProgressRepository(ProgressDbContext db) : IProgressRepository
 {
     public Task<InvestigationProgress?> GetAsync(Guid investigationId, CancellationToken ct = default) =>
-        db.Scorecards.FirstOrDefaultAsync(p => p.InvestigationId == investigationId, ct);
+        db.Scorecards.Include(p => p.Attempts).FirstOrDefaultAsync(p => p.InvestigationId == investigationId, ct);
 
     public async Task<IReadOnlyList<InvestigationProgress>> ListByOwnerAsync(string ownerSubject, CancellationToken ct = default) =>
         await db.Scorecards.AsNoTracking()
+            .Include(p => p.Attempts)
             .Where(p => p.OwnerSubject == ownerSubject)
             .OrderBy(p => p.InvestigationId)
             .ToListAsync(ct);

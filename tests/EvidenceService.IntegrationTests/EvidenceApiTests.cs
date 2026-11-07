@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using EvidenceService.Api.Contracts;
+using EvidenceService.Api.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace EvidenceService.IntegrationTests;
@@ -95,6 +97,46 @@ public sealed class EvidenceApiTests : IAsyncLifetime
         var second = await SendJsonAsync(HttpMethod.Post, "/api/discoveries", body, "evidence.write");
 
         await AssertProblemAsync(second, HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task RecordDiscovery_RequiresCompletedInterviews()
+    {
+        var caseId = Guid.NewGuid();
+        var investigationId = Guid.NewGuid();
+        var interviews = (MutableCompletedInterviews)_factory.Services.GetRequiredService<ICompletedInterviewCount>();
+        var first = await CreateEvidenceAsync(caseId, "First piece");
+        var second = await CreateEvidenceAsync(caseId, "Second piece");
+        var third = await CreateEvidenceAsync(caseId, "Third piece");
+
+        interviews.Completed = 0;
+        var blocked = await SendJsonAsync(HttpMethod.Post, "/api/discoveries",
+            new { InvestigationId = investigationId, EvidenceId = first.EvidenceId }, "evidence.write");
+        await AssertProblemAsync(blocked, HttpStatusCode.Conflict);
+
+        interviews.Completed = 1;
+        var opened = await SendJsonAsync(HttpMethod.Post, "/api/discoveries",
+            new { InvestigationId = investigationId, EvidenceId = first.EvidenceId }, "evidence.write");
+        var secondOpened = await SendJsonAsync(HttpMethod.Post, "/api/discoveries",
+            new { InvestigationId = investigationId, EvidenceId = second.EvidenceId }, "evidence.write");
+        Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, secondOpened.StatusCode);
+
+        var overCap = await SendJsonAsync(HttpMethod.Post, "/api/discoveries",
+            new { InvestigationId = investigationId, EvidenceId = third.EvidenceId }, "evidence.write");
+        await AssertProblemAsync(overCap, HttpStatusCode.Conflict);
+    }
+
+    private async Task<EvidenceResponse> CreateEvidenceAsync(Guid caseId, string name)
+    {
+        var created = await SendJsonAsync(HttpMethod.Post, "/api/evidence",
+            new { CaseId = caseId, Name = name, Description = "d", LocationFound = "l", IsImportant = false },
+            "evidence.write");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var evidence = JsonSerializer.Deserialize<EvidenceResponse>(
+            await created.Content.ReadAsStringAsync(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.NotNull(evidence);
+        return evidence;
     }
 
     [Fact]

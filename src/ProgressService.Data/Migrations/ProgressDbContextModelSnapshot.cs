@@ -17,6 +17,37 @@ namespace ProgressService.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
+            modelBuilder.Entity("ProgressService.Domain.Entities.GuessAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ProgressId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuspectName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProgressId");
+
+                    b.ToTable("GuessAttempt", (string)null);
+                });
+
             modelBuilder.Entity("ProgressService.Domain.Entities.InvestigationProgress", b =>
                 {
                     b.Property<Guid>("Id")
@@ -77,6 +108,19 @@ namespace ProgressService.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("InvestigationProgress", (string)null);
+                });
+
+            modelBuilder.Entity("ProgressService.Domain.Entities.GuessAttempt", b =>
+                {
+                    b.HasOne("ProgressService.Domain.Entities.InvestigationProgress", null)
+                        .WithMany("Attempts")
+                        .HasForeignKey("ProgressId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("ProgressService.Domain.Entities.InvestigationProgress", b =>
+                {
+                    b.Navigation("Attempts");
                 });
 #pragma warning restore 612, 618
         }

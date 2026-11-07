@@ -15,7 +15,8 @@ public sealed class EvidenceApiExceptionHandler : IExceptionHandler
         {
             ArgumentException => StatusCodes.Status400BadRequest,
             KeyNotFoundException => StatusCodes.Status404NotFound,
-            DuplicateDiscoveryException or DuplicateResourceException => StatusCodes.Status409Conflict,
+            DuplicateDiscoveryException or DuplicateResourceException or DiscoveryRequirementMissingException or DiscoveryNotEarnedException => StatusCodes.Status409Conflict,
+            InterviewUnavailableException => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError
         };
 

@@ -43,6 +43,25 @@ public class InvestigationProgress
     public string? AccusedCulprit { get; private set; }
     public string? AccusedMotive { get; private set; }
     public ProgressStatus Status { get; private set; }
+    public ICollection<GuessAttempt> Attempts { get; private set; } = new List<GuessAttempt>();
+
+    /// <summary>Records one guess. A correct person, or the third wrong guess, closes the scorecard.</summary>
+    public bool AddGuess(string suspectName, string reason)
+    {
+        if (Status == ProgressStatus.Completed) throw new DomainException("An accusation was already submitted.");
+        if (Attempts.Count >= 3) throw new DomainException("No guesses remain.");
+        var name = Require(suspectName, nameof(suspectName));
+        var why = Require(reason, nameof(reason));
+        if (why.Length < 3) throw new DomainException("reason must be at least 3 characters.");
+        var correct = Culprit.Contains(name, StringComparison.OrdinalIgnoreCase);
+        Attempts.Add(new GuessAttempt(Guid.NewGuid(), Attempts.Count + 1, name, why, correct));
+        if (correct || Attempts.Count == 3)
+            Close(name, why);
+        return correct;
+    }
+
+    /// <summary>Copies a closed guess onto an unsaved view used for the live score.</summary>
+    public void ApplyClosedGuess(string accusedName, string reason) => Close(accusedName, reason);
 
     public void RecordCounts(int evidenceDiscovered, int suspectsInterviewed, int cluesFound)
     {
@@ -52,11 +71,10 @@ public class InvestigationProgress
         CluesFound = RequireCount(cluesFound, TotalClues, nameof(cluesFound));
     }
 
-    public void SubmitAccusation(string culprit, string motive)
+    private void Close(string accusedName, string reason)
     {
-        if (Status == ProgressStatus.Completed) throw new DomainException("An accusation was already submitted.");
-        AccusedCulprit = Require(culprit, nameof(culprit));
-        AccusedMotive = Require(motive, nameof(motive));
+        AccusedCulprit = accusedName;
+        AccusedMotive = reason;
         Status = ProgressStatus.Completed;
     }
 

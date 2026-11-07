@@ -39,7 +39,7 @@ public class ProgressCalculatorTests
     {
         var progress = NewScorecard();
         progress.RecordCounts(3, 3, 3);
-        progress.SubmitAccusation("butler", "GREED");
+        progress.AddGuess("butler", "GREED");
         Assert.Equal(100, ProgressCalculator.FinalScorePercent(progress));
     }
 
@@ -48,7 +48,9 @@ public class ProgressCalculatorTests
     {
         var progress = NewScorecard();
         progress.RecordCounts(3, 3, 3);
-        progress.SubmitAccusation("someone else", "revenge");
+        progress.AddGuess("someone else", "revenge");
+        progress.AddGuess("another person", "jealousy");
+        progress.AddGuess("a stranger", "debt");
         Assert.Equal(70, ProgressCalculator.FinalScorePercent(progress));
     }
 
@@ -68,7 +70,7 @@ public class ProgressCalculatorTests
     public void RecordCounts_AfterCompletion_Throws()
     {
         var progress = NewScorecard();
-        progress.SubmitAccusation("butler", "greed");
+        progress.AddGuess("butler", "greed");
         Assert.Equal(ProgressStatus.Completed, progress.Status);
         Assert.Throws<DomainException>(() => progress.RecordCounts(1, 0, 0));
     }
@@ -77,7 +79,7 @@ public class ProgressCalculatorTests
     public void SubmitAccusation_SecondTime_Throws()
     {
         var progress = NewScorecard();
-        progress.SubmitAccusation("butler", "greed");
-        Assert.Throws<DomainException>(() => progress.SubmitAccusation("butler", "greed"));
+        progress.AddGuess("butler", "greed");
+        Assert.Throws<DomainException>(() => progress.AddGuess("butler", "greed"));
     }
 }

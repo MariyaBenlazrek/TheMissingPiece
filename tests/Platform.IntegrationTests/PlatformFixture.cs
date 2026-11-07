@@ -22,8 +22,14 @@ public sealed class PlatformFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         var identity = new PlatformHost<IdentityApi::Program>("Identity", Empty, _router);
-        var cases = new PlatformHost<CaseApi::Program>("Cases", Empty, _router);
-        var evidence = new PlatformHost<EvidenceApi::Program>("Evidence", Empty, _router);
+        var cases = new PlatformHost<CaseApi::Program>("Cases", new Dictionary<string, string?>
+        {
+            ["Services:Key"] = "missingpiece-dev-key",
+        }, _router);
+        var evidence = new PlatformHost<EvidenceApi::Program>("Evidence", new Dictionary<string, string?>
+        {
+            ["Services:Interview"] = "http://interview.test/",
+        }, _router);
         var investigations = new PlatformHost<InvestigationApi::Program>("Investigations", new Dictionary<string, string?>
         {
             ["Services:Case"] = "http://case.test/",
@@ -40,6 +46,7 @@ public sealed class PlatformFixture : IAsyncLifetime
             ["Services:Case"] = "http://case.test/",
             ["Services:Evidence"] = "http://evidence.test/api/",
             ["Services:Interview"] = "http://interview.test/",
+            ["Services:Key"] = "missingpiece-dev-key",
         }, _router);
 
         _hosts.AddRange([identity, cases, evidence, investigations, interviews, progress]);
