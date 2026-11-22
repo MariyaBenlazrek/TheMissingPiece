@@ -36,6 +36,17 @@ namespace IdentityService.Data.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PictureContentType")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PictureKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PictureUpdatedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("PrefersDarkMode")
                         .HasColumnType("INTEGER");
 
