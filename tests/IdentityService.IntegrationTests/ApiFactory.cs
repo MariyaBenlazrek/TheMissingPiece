@@ -42,7 +42,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         var now = DateTime.UtcNow;
         var jwt = new JwtSecurityToken(issuer ?? Issuer, audience ?? Audience,
-            [new Claim("sub", sub), new Claim("scope", scope)],
+            [new Claim("sub", sub), new Claim("scope", scope), new Claim("jti", Guid.NewGuid().ToString())],
             notBefore: now.AddMinutes(-10), expires: now.Add(lifetime ?? TimeSpan.FromMinutes(5)),
             signingCredentials: new SigningCredentials(key ?? Key, SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(jwt);
