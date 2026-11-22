@@ -13,11 +13,17 @@ public static class ProfilePictureRules
 
     public static string ContentType(ImageFormat f) => f == ImageFormat.Png ? "image/png" : "image/jpeg";
 
+    /// <summary>Lets callers reject an oversized upload before reading it into memory.</summary>
+    public static void RequireSize(long length)
+    {
+        if (length > MaxBytes) throw new DomainException("picture must be 2 MB or smaller.");
+    }
+
     /// <exception cref="DomainException">Empty, too big, unsupported, malformed, or declared type does not match the bytes.</exception>
     public static ImageFormat Validate(ReadOnlySpan<byte> data, string? declaredContentType)
     {
         if (data.IsEmpty) throw new DomainException("picture is empty.");
-        if (data.Length > MaxBytes) throw new DomainException("picture must be 2 MB or smaller.");
+        RequireSize(data.Length);
 
         ImageFormat format;
         if (data.StartsWith(PngSignature)) { format = ImageFormat.Png; RequireWellFormedPng(data); }
