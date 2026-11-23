@@ -20,10 +20,12 @@ public sealed class ProfilePictureStoreTests : IDisposable
         Assert.Equal(new byte[] { 1, 2, 3 }, await ReadAllAsync((await _store.OpenReadAsync(a))!));
     }
 
-    [Fact] public async Task A_second_store_instance_over_the_same_directory_sees_the_file()
+    [Fact]
+    public async Task A_second_store_instance_over_the_same_directory_sees_the_file()
     {
         var key = await _store.SaveAsync(new byte[] { 9 });
-        Assert.NotNull(await new FileProfilePictureStore(_dir).OpenReadAsync(key)); // shared, persistent storage
+        await using var s = await new FileProfilePictureStore(_dir).OpenReadAsync(key);
+        Assert.NotNull(s); // shared, persistent storage
     }
 
     [Fact] public async Task Missing_key_returns_null_and_delete_is_idempotent()
