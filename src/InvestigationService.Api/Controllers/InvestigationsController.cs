@@ -17,6 +17,20 @@ public sealed class InvestigationsController : ControllerBase
         _service = service;
     }
 
+    /// <summary>204 when the token subject owns the investigation. 404 otherwise. Does not load evidence.</summary>
+    [HttpGet("{investigationId:guid}/access")]
+    [Authorize(Policy = "investigations.read")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Access(Guid investigationId)
+    {
+        return await _service.CallerOwnsAsync(CurrentSubject(), investigationId)
+            ? NoContent()
+            : NotFound();
+    }
+
     [HttpGet("{investigationId:guid}")]
     [Authorize(Policy = "investigations.read")]
     [ProducesResponseType(typeof(InvestigationResponse), StatusCodes.Status200OK)]
