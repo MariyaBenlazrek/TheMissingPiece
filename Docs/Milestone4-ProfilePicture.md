@@ -43,7 +43,7 @@ Image responses carry `Cache-Control: private, no-store` and `X-Content-Type-Opt
 2. Device B signs in separately and gets a different token for the same account. `GET /api/users/me` shows `hasPicture: true`, and `GET /api/users/me/picture` returns the same bytes.
 3. If Device A uploads a new picture, Device B gets the new one on its next request.
 4. Another account signing in (on any device) gets 403 for this user's picture and cannot change it.
-5. Signing out of a device removes that device's user and tokens from the browser (`signoutRedirect` clears them), so its next request carries no token and gets 401. Other devices keep working.
+5. Signing out of a device posts `POST /api/users/me/logout`, which revokes that device's access token until it expires, then removes the user from the browser. The next request with that token gets 401. Other devices keep their own tokens and keep working.
 
 ## Threat model
 
@@ -57,20 +57,22 @@ Image responses carry `Cache-Control: private, no-store` and `X-Content-Type-Opt
 | Upload | Malformed or truncated image | Structure checks, nothing written on failure | `truncated-png`, `empty` cases |
 | Storage | Path traversal through a stored key; guessing file names | Random keys, strict key pattern, files outside the web root | `Keys_that_could_escape...` |
 | Storage | Half-written or orphaned files; profile pointing at nothing | Temp file + move; save order; cleanup when the database save fails | `No_temp_files...`, `Replacing_the_picture...` |
-| Storage | Outage reveals paths or secrets | Generic 503 message, details logged server side only, profile unchanged | `Storage_outage_is_a_generic_503...` |
+| Storage | Outage reveals paths or secrets | Generic 503 message, details logged server side only, profile unchanged | `Storage_outage_is_a_generic_503...`, `ProfilePictureContractTests` |
+| Storage | Store returns a key that is not 32 hex characters | Rejected before the profile is updated; the response does not contain the key | `Invalid_storage_key_does_not_change_the_profile...` |
 | Data exposure | Image cached or shared; tokens in URLs or logs | `private, no-store`; no URLs in profile data; the client uses a header and a blob URL; nothing logs tokens | `Response_never_exposes...`, header assertions |
-| Device / session lifecycle | Token copied between devices; a signed-out device keeps access | Each device signs in on its own; sign-out clears the local user; tokens are short-lived and the API refuses expired ones | `CrossDeviceJourneyTests` |
+| Device / session lifecycle | Token copied between devices; a signed-out device keeps access | Each device signs in on its own; logout revokes that token's `jti` on every API; the browser still clears the local user | `CrossDeviceJourneyTests` |
 
 Known limits (accepted for this milestone)
 - Image check is structural, not a decode. A file with valid markers and garbage in the middle is stored but is served only as a download-safe `image/*` type with `nosniff`. A decoder (for example ImageSharp, with re-encoding to strip metadata) is the next step.
-- Sign-out is client side. Access tokens are not revoked at the API; they stop working when they expire (keep the access token lifetime short in Keycloak). A server-side session kill needs the identity provider's logout and short lifetimes, not an API denylist.
+- Sign-out revokes the current access token until its expiry. It does not end every session for the account. Device B keeps the token it signed in with.
 - No malware scanning, no per-user rate limit on uploads, no image dimension limit.
 - Pictures are not encrypted at rest beyond what the host volume provides.
 
 ## Configuration and secrets
 
 - `ProfilePictures:Path` (environment variable `ProfilePictures__Path`): picture directory. Default `profile-pictures` next to the service. It is ignored by git.
-- `Auth:Authority` and `Auth:Audience` are unchanged; nothing in this feature needs a secret. The tests sign their own tokens with a test-only key that exists only in the test project.
+- `Auth:Authority` and `Auth:Audience` are unchanged. Every API rejects a missing audience or a non-absolute authority at startup, and JWT clock skew is zero. The tests sign their own tokens with a test-only key that exists only in the test project.
+- Keycloak admin and player passwords come from a gitignored `.env`. The realm file in git has a placeholder, not a working password.
 - A future move to object storage (S3, Azure Blob) only needs a new `IProfilePictureStore`; its credentials would come from the environment or the team's secret store, never from source or the client.
 
 ## Test results
@@ -82,9 +84,10 @@ Run `dotnet test FinalProject.slnx`. Identity service for this feature:
 | Unit | `ProfilePictureRulesTests`: formats, size boundary (exactly 2 MB and one byte over), misleading types, truncated, zero-size, key handling | 11 |
 | Integration (storage) | `ProfilePictureStoreTests`: random keys, persistence across instances, traversal keys, no temp files | 9 |
 | Integration (API) | `ProfilePictureTests`: success, headers, 400 cases with unchanged state, 401/403, other user, admin, replace, outage 503 | 18 |
-| End to end (API level) | `CrossDeviceJourneyTests`: A uploads, B signs in independently and reads and sees updates; stranger refused; signed-out and expired device get 401 | 3 |
+| End to end (API level) | `CrossDeviceJourneyTests`: A uploads, B signs in independently and reads and sees updates; stranger refused; A's logout revokes A's token while B still reads; expired token is 401 | 3 |
+| Contract (API) | `ProfilePictureContractTests`: response shape with no key, URL, or token; private cache headers; storage outage 503; invalid storage key leaves the profile unchanged | 3 |
 
-Contract tests between services are not part of this feature: the picture is served only by the Identity service and no other service calls it.
+The picture API is called by the client, not by another service. The service-to-service contract added for sign-out is `RevocationClientContractTests`: the other APIs ask Identity whether a token id is revoked, and a failed or invalid dependency response does not leak the token id or the body. `EvidenceClientContractTests` still covers the Investigation-to-Evidence call.
 
 ## Manual verification (real identity provider)
 

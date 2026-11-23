@@ -17,6 +17,9 @@ public class AuthTests : IClassFixture<ApiFactory>
     [Fact] public async Task No_token_is_401() =>
         Assert.Equal(HttpStatusCode.Unauthorized, (await _f.ClientWith(null).GetAsync("/api/users/me")).StatusCode);
 
+    [Fact] public async Task Token_without_jti_is_401() =>
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _f.ClientWith(ApiFactory.Token("identity.read", includeJti: false)).GetAsync("/api/users/me")).StatusCode);
+
     public static TheoryData<string> BadTokens => new()
     {
         "garbage",

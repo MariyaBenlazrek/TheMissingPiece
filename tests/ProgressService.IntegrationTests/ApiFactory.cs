@@ -25,7 +25,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Progress", $"Data Source={_db}");
-        builder.UseSetting("Auth:Authority", "");
+        builder.UseSetting("Auth:Authority", Issuer);
         builder.ConfigureServices(s =>
         {
             s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
@@ -50,6 +50,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         {
             s.RemoveAll<IProgressSources>();
             s.AddSingleton<IProgressSources, NoLiveServices>();
+            s.RemoveAll<IRevocationLookup>();
+            s.AddSingleton<IRevocationLookup>(new NotRevoked());
         });
     }
 
@@ -58,7 +60,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         var now = DateTime.UtcNow;
         var jwt = new JwtSecurityToken(issuer ?? Issuer, audience ?? Audience,
-            [new Claim("sub", sub), new Claim("scope", scope)],
+            [new Claim("sub", sub), new Claim("scope", scope), new Claim("jti", Guid.NewGuid().ToString("N"))],
             notBefore: now.AddMinutes(-10), expires: now.Add(lifetime ?? TimeSpan.FromMinutes(5)),
             signingCredentials: new SigningCredentials(key ?? Key, SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(jwt);
@@ -91,4 +93,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         try { File.Delete(_db); } catch { /* best effort */ }
     }
+}
+
+file sealed class NotRevoked : IRevocationLookup
+{
+    public Task<RevocationResult> CheckAsync(string jti, CancellationToken ct = default) =>
+        Task.FromResult(RevocationResult.Active);
 }

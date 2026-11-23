@@ -39,6 +39,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<IdentityDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Identity") ?? "Data Source=identity.db"));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IRevokedTokenStore, RevokedTokenStore>();
+builder.Services.AddScoped<IRevocationLookup, StoreRevocationLookup>();
 // Environment-specific directory; point it at shared persistent storage when running more than one instance.
 // Path is validated at startup via ProfilePictureOptions, so no silent fallback here.
 builder.Services.AddSingleton<IProfilePictureStore>(sp =>
@@ -52,6 +54,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     o.Authority = builder.Configuration["Auth:Authority"];
     o.Audience = builder.Configuration["Auth:Audience"];
     o.MapInboundClaims = false;
+    o.TokenValidationParameters.ClockSkew = TimeSpan.Zero;
     if (builder.Environment.IsDevelopment()) o.RequireHttpsMetadata = false;
 });
 builder.Services.AddAuthorization(o => o.AddScopePolicies());
@@ -65,9 +68,10 @@ using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.Migrate();
 
 app.UseExceptionHandler();
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
+if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
 app.UseCors();
 app.UseAuthentication(); // before authorization
+app.UseRevocationGate();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();

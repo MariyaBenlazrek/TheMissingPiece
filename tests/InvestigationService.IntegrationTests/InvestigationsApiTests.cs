@@ -297,7 +297,8 @@ public sealed class InvestigationsApiTests : IClassFixture<InvestigationApiFacto
             claims:
             [
                 new(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new("scope", scope)
+                new("scope", scope),
+                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
             ],
             expires: DateTime.UtcNow.AddMinutes(5),
             signingCredentials: credentials);

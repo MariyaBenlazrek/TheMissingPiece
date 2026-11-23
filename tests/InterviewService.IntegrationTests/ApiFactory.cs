@@ -7,7 +7,9 @@ using InterviewService.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 
 namespace InterviewService.IntegrationTests;
@@ -46,6 +48,11 @@ public class ApiFactory : WebApplicationFactory<Program>
             if (lookup is not null) s.Remove(lookup);
             s.AddSingleton<IInvestigationLookup>(new AllowInvestigation());
         });
+        builder.ConfigureTestServices(s =>
+        {
+            s.RemoveAll<IRevocationLookup>();
+            s.AddSingleton<IRevocationLookup>(new NotRevoked());
+        });
     }
 
     public static string Token(string scope = "", string sub = "user-1", string? issuer = null, string? audience = null,
@@ -53,7 +60,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         var now = DateTime.UtcNow;
         var jwt = new JwtSecurityToken(issuer ?? Issuer, audience ?? Audience,
-            [new Claim("sub", sub), new Claim("scope", scope)],
+            [new Claim("sub", sub), new Claim("scope", scope), new Claim("jti", Guid.NewGuid().ToString("N"))],
             notBefore: now.AddMinutes(-10), expires: now.Add(lifetime ?? TimeSpan.FromMinutes(5)),
             signingCredentials: new SigningCredentials(key ?? Key, SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(jwt);
@@ -73,4 +80,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         try { File.Delete(_db); } catch { /* best effort */ }
     }
+}
+
+file sealed class NotRevoked : IRevocationLookup
+{
+    public Task<RevocationResult> CheckAsync(string jti, CancellationToken ct = default) =>
+        Task.FromResult(RevocationResult.Active);
 }

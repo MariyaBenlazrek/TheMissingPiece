@@ -59,8 +59,21 @@ export function finishSignIn() {
   return pendingSignIn.done
 }
 
-/** Drops this tab's user before the identity-provider redirect. A failed redirect still leaves this device signed out. */
+const identityBase = import.meta.env.DEV ? '' : (import.meta.env.VITE_IDENTITY_API || 'http://localhost:5001')
+
+/** Revokes this device's access token, then drops the local user. A failed call still leaves this device signed out. */
 export async function signOut() {
+  try {
+    const user = await userManager.getUser()
+    if (user && !user.expired) {
+      await fetch(`${identityBase}/api/users/me/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${user.access_token}` },
+      })
+    }
+  } catch {
+    // The token is cleared next, so this tab cannot send it again.
+  }
   await userManager.removeUser()
   try {
     await userManager.signoutRedirect({ post_logout_redirect_uri: `${window.location.origin}/` })

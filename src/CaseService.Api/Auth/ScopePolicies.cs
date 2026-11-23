@@ -16,6 +16,7 @@ public static class ScopePolicies
     {
         foreach (var scope in new[] { Read, Write })
             o.AddPolicy(scope, p => p.RequireAuthenticatedUser().RequireAssertion(ctx => ctx.User.HasScope(scope)));
+        o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
         return o;
     }
 }

@@ -38,11 +38,13 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 
     public static string Token(string scope = "", string sub = "user-1", string? issuer = null, string? audience = null,
-        TimeSpan? lifetime = null, SecurityKey? key = null)
+        TimeSpan? lifetime = null, SecurityKey? key = null, bool includeJti = true)
     {
         var now = DateTime.UtcNow;
+        var claims = new List<Claim> { new("sub", sub), new("scope", scope) };
+        if (includeJti) claims.Add(new Claim("jti", Guid.NewGuid().ToString()));
         var jwt = new JwtSecurityToken(issuer ?? Issuer, audience ?? Audience,
-            [new Claim("sub", sub), new Claim("scope", scope), new Claim("jti", Guid.NewGuid().ToString())],
+            claims,
             notBefore: now.AddMinutes(-10), expires: now.Add(lifetime ?? TimeSpan.FromMinutes(5)),
             signingCredentials: new SigningCredentials(key ?? Key, SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(jwt);
