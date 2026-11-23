@@ -51,7 +51,7 @@ public class InterviewFlowTests : IClassFixture<ApiFactory>
     public async Task Message_stores_the_player_line_and_the_suspect_reply()
     {
         var created = await StartAsync();
-        var response = await _owner.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Where were you?", ["Restaurant receipt"]));
+        var response = await _owner.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Where were you?", ["Restaurant receipt"], null, null));
         var session = await response.Content.ReadFromJsonAsync<InterviewResponse>();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -66,7 +66,7 @@ public class InterviewFlowTests : IClassFixture<ApiFactory>
         _f.Bot.Fail = true;
         try
         {
-            var sent = await _owner.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Where were you?", null));
+            var sent = await _owner.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Where were you?", null, null, null));
             Assert.Equal(HttpStatusCode.BadGateway, sent.StatusCode);
         }
         finally
@@ -83,7 +83,7 @@ public class InterviewFlowTests : IClassFixture<ApiFactory>
     {
         var created = await StartAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await _other.GetAsync($"/api/interviews/{created.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await _other.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Hello", null))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _other.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Hello", null, null, null))).StatusCode);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class InterviewFlowTests : IClassFixture<ApiFactory>
     {
         var created = await StartAsync();
         Assert.Equal(HttpStatusCode.OK, (await _owner.PostAsync($"/api/interviews/{created.Id}/complete", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _owner.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Where were you?", null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _owner.PostAsJsonAsync($"/api/interviews/{created.Id}/messages", new SendMessageRequest("Where were you?", null, null, null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _owner.PostAsync($"/api/interviews/{created.Id}/complete", null)).StatusCode);
     }
 
