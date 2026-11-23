@@ -33,6 +33,14 @@ public sealed class InvestigationApplicationService
         return await MapToResponseWithEvidenceAsync(investigation);
     }
 
+    /// <summary>Ownership only. Does not load evidence, so Evidence can call it without looping.</summary>
+    public async Task<bool> CallerOwnsAsync(string userId, Guid investigationId)
+    {
+        var investigation = await _repository.GetByIdAsync(investigationId);
+        return investigation is not null
+            && string.Equals(investigation.UserId, userId, StringComparison.Ordinal);
+    }
+
     public async Task<IReadOnlyList<InvestigationResponse>> GetForUserAsync(string userId)
     {
         var investigations = await _repository.GetByUserIdAsync(userId);

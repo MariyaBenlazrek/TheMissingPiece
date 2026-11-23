@@ -431,4 +431,39 @@ public sealed class EvidenceApiTests : IAsyncLifetime
         var secondDiscoveryResponse = await _client.SendAsync(secondDiscoveryHttpRequest);
         Assert.Equal(HttpStatusCode.Conflict, secondDiscoveryResponse.StatusCode);
     }
+
+    [Fact]
+    public async Task Discovery_ForAnInvestigationTheCallerDoesNotOwn_IsNotFoundAndWritesNothing()
+    {
+        var access = (MutableInvestigationAccess)_factory.Services.GetRequiredService<IInvestigationAccess>();
+        var evidence = await CreateEvidenceAsync(Guid.NewGuid(), "Sealed");
+        var investigationId = Guid.NewGuid();
+        access.Owns = false;
+        try
+        {
+            var deniedPost = await SendJsonAsync(HttpMethod.Post, "/api/discoveries",
+                new { InvestigationId = investigationId, EvidenceId = evidence.EvidenceId }, "evidence.write");
+            Assert.Equal(HttpStatusCode.NotFound, deniedPost.StatusCode);
+
+            using var deniedGet = new HttpRequestMessage(HttpMethod.Get, $"/api/discoveries/investigation/{investigationId}");
+            deniedGet.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+                "Bearer", EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read"));
+            Assert.Equal(HttpStatusCode.NotFound, (await _client.SendAsync(deniedGet)).StatusCode);
+        }
+        finally
+        {
+            access.Owns = true;
+        }
+
+        using var ownedGet = new HttpRequestMessage(HttpMethod.Get, $"/api/discoveries/investigation/{investigationId}");
+        ownedGet.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+            "Bearer", EvidenceApiFactory.CreateTestJwt("user-123", "evidence.read"));
+        var owned = await _client.SendAsync(ownedGet);
+        Assert.Equal(HttpStatusCode.OK, owned.StatusCode);
+        var saved = JsonSerializer.Deserialize<List<DiscoveredEvidenceResponse>>(
+            await owned.Content.ReadAsStringAsync(),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.NotNull(saved);
+        Assert.Empty(saved);
+    }
 }

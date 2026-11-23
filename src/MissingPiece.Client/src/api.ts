@@ -19,6 +19,7 @@ export class ApiError extends Error {
 async function request(base: string, path: string, init: RequestInit = {}, signInOnAuth = true): Promise<Response> {
   const user = await userManager.getUser()
   if (!user || user.expired) {
+    await userManager.removeUser()
     if (signInOnAuth) await beginSignIn()
     throw new ApiError(401, 'Redirecting to sign in')
   }
@@ -27,6 +28,7 @@ async function request(base: string, path: string, init: RequestInit = {}, signI
     headers: { Authorization: `Bearer ${user.access_token}`, ...init.headers },
   })
   if (res.status === 401) {
+    await userManager.removeUser()
     const problem = await res.json().catch(() => null)
     throw new ApiError(401, problem?.detail ?? 'Session expired')
   }

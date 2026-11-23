@@ -36,6 +36,10 @@ builder.Services.AddHttpClient<ICompletedInterviewCount, CompletedInterviewClien
 {
     client.BaseAddress = new Uri(builder.Configuration["Services:Interview"] ?? "http://localhost:5005/");
 });
+builder.Services.AddHttpClient<IInvestigationAccess, InvestigationAccessClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Investigation"] ?? "http://localhost:5003/");
+});
 builder.Services.AddScoped<EvidenceApplicationService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>

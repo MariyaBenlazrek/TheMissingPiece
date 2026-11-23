@@ -44,6 +44,8 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
             services.AddDbContext<EvidenceDbContext>(options => options.UseSqlite(_connection));
             services.RemoveAll<ICompletedInterviewCount>();
             services.AddSingleton<ICompletedInterviewCount, MutableCompletedInterviews>();
+            services.RemoveAll<IInvestigationAccess>();
+            services.AddSingleton<IInvestigationAccess, MutableInvestigationAccess>();
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 options.Authority = null;
@@ -107,4 +109,12 @@ public sealed class MutableCompletedInterviews : ICompletedInterviewCount
 
     public Task<int> CountCompletedAsync(Guid investigationId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Completed);
+}
+
+public sealed class MutableInvestigationAccess : IInvestigationAccess
+{
+    public bool Owns { get; set; } = true;
+
+    public Task<bool> OwnsAsync(Guid investigationId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Owns);
 }
