@@ -1,5 +1,4 @@
-﻿using IdentityService.Api.Options;
-
+﻿using IdentityService.Domain.Options;
 namespace IdentityService.UnitTests;
 
 public class AuthOptionsTests
