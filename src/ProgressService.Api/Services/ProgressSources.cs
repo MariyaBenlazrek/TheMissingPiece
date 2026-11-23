@@ -59,11 +59,18 @@ public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor acces
 
     public async Task<InvestigationRef?> TryInvestigationAsync(Guid investigationId, CancellationToken cancellationToken = default)
     {
-        var investigation = await GetAsync<InvestigationRow>(config["Services:Investigation"] ?? "http://localhost:5003/",
-            $"api/investigations/{investigationId}", cancellationToken);
-        return investigation is null || investigation.CaseId == Guid.Empty || string.IsNullOrWhiteSpace(investigation.UserId)
-            ? null
-            : new InvestigationRef(investigation.CaseId, investigation.UserId);
+        try
+        {
+            var investigation = await GetAsync<InvestigationRow>(config["Services:Investigation"] ?? "http://localhost:5003/",
+                $"api/investigations/{investigationId}", cancellationToken);
+            return investigation is null || investigation.CaseId == Guid.Empty || string.IsNullOrWhiteSpace(investigation.UserId)
+                ? null
+                : new InvestigationRef(investigation.CaseId, investigation.UserId);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     public async Task<CaseSolution?> TrySolutionAsync(Guid caseId, CancellationToken cancellationToken = default)
