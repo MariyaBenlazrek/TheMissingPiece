@@ -6,14 +6,17 @@ export interface CaseDetail extends CaseSummary {
   suspects: { id: string; name: string; occupation: string; relationshipToVictim: string }[]
   locations: { id: string; name: string; description: string }[]
 }
-export interface UserProfile { id: string; displayName: string; email: string; role: string; prefersDarkMode: boolean }
+export interface UserProfile {
+  id: string; displayName: string; email: string; role: string; prefersDarkMode: boolean
+  hasPicture: boolean; pictureUpdatedAt: string | null
+}
 
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) { super(message); this.status = status }
 }
 
-async function call<T>(base: string, path: string, init: RequestInit = {}, signInOnAuth = true): Promise<T> {
+async function request(base: string, path: string, init: RequestInit = {}, signInOnAuth = true): Promise<Response> {
   const user = await userManager.getUser()
   if (!user || user.expired) {
     if (signInOnAuth) await beginSignIn()
@@ -21,7 +24,7 @@ async function call<T>(base: string, path: string, init: RequestInit = {}, signI
   }
   const res = await fetch(`${base}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.access_token}`, ...init.headers },
+    headers: { Authorization: `Bearer ${user.access_token}`, ...init.headers },
   })
   if (res.status === 401) {
     const problem = await res.json().catch(() => null)
@@ -35,6 +38,11 @@ async function call<T>(base: string, path: string, init: RequestInit = {}, signI
       : problem?.detail ?? problem?.title ?? `Request failed (${res.status})`
     throw new ApiError(res.status, message)
   }
+  return res
+}
+
+async function call<T>(base: string, path: string, init: RequestInit = {}, signInOnAuth = true): Promise<T> {
+  const res = await request(base, path, { ...init, headers: { 'Content-Type': 'application/json', ...init.headers } }, signInOnAuth)
   return res.json()
 }
 
@@ -107,6 +115,17 @@ export const getCase = (id: string) => call<CaseDetail>(CASE, `/api/cases/${id}`
 export const getMe = () => call<UserProfile>(IDENTITY, '/api/users/me')
 export const saveMe = (displayName: string, email: string) =>
   call<UserProfile>(IDENTITY, '/api/users/me', { method: 'PUT', body: JSON.stringify({ displayName, email }) })
+
+/** The picture is private, so it is fetched with the bearer token and shown through a short-lived blob URL (no token in any URL). */
+export async function getPictureUrl(): Promise<string> {
+  const res = await request(IDENTITY, '/api/users/me/picture')
+  return URL.createObjectURL(await res.blob())
+}
+export async function uploadPicture(file: File) {
+  const body = new FormData()
+  body.append('file', file)
+  return (await request(IDENTITY, '/api/users/me/picture', { method: 'PUT', body })).json() as Promise<UserProfile>
+}
 
 export const listInvestigations = (signInOnAuth = true) =>
   call<Investigation[]>(INVESTIGATION, '/api/investigations', {}, signInOnAuth)

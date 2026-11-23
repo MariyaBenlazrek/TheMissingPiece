@@ -26,6 +26,10 @@ public class UserProfile
     public UserRole Role { get; private set; }
     public bool PrefersDarkMode { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    /// <summary>Opaque storage key (random id) of the picture; null when none. Never a URL or token.</summary>
+    public string? PictureKey { get; private set; }
+    public string? PictureContentType { get; private set; }
+    public DateTime? PictureUpdatedAt { get; private set; }
 
     public void Update(string displayName, string email)
     {
@@ -34,6 +38,17 @@ public class UserProfile
         if (!EmailRules.IsValid(email)) throw new DomainException("email is not valid.");
         DisplayName = displayName.Trim();
         Email = email.Trim();
+    }
+
+    /// <returns>The previous key so the caller can delete the old file, or null.</returns>
+    public string? SetPicture(string key, ImageFormat format)
+    {
+        if (string.IsNullOrWhiteSpace(key)) throw new DomainException("picture key is required.");
+        var previous = PictureKey;
+        PictureKey = key;
+        PictureContentType = ProfilePictureRules.ContentType(format);
+        PictureUpdatedAt = DateTime.UtcNow;
+        return previous;
     }
 
     public void SetPreferences(bool darkMode) => PrefersDarkMode = darkMode;

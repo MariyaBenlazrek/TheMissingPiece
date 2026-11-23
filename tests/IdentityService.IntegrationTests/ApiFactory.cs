@@ -17,10 +17,12 @@ public class ApiFactory : WebApplicationFactory<Program>
     public const string Audience = "missingpiece-api";
     private static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("test-only-signing-key-32-bytes-minimum!!"));
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.db");
+    public string PicturesDir { get; } = Path.Combine(Path.GetTempPath(), $"pics-{Guid.NewGuid():N}");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Identity", $"Data Source={_db}");
+        builder.UseSetting("ProfilePictures:Path", PicturesDir);
         builder.ConfigureServices(s => s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
         {
             o.Authority = null;
@@ -40,7 +42,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         var now = DateTime.UtcNow;
         var jwt = new JwtSecurityToken(issuer ?? Issuer, audience ?? Audience,
-            [new Claim("sub", sub), new Claim("scope", scope)],
+            [new Claim("sub", sub), new Claim("scope", scope), new Claim("jti", Guid.NewGuid().ToString())],
             notBefore: now.AddMinutes(-10), expires: now.Add(lifetime ?? TimeSpan.FromMinutes(5)),
             signingCredentials: new SigningCredentials(key ?? Key, SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(jwt);
@@ -58,6 +60,6 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        try { File.Delete(_db); } catch { /* best effort */ }
+        try { File.Delete(_db); if (Directory.Exists(PicturesDir)) Directory.Delete(PicturesDir, true); } catch { /* best effort */ }
     }
 }

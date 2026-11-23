@@ -246,3 +246,5 @@ input, select, textarea {
   .slip, .profile-card, .stamps li { transform: none; }
   .waiting.float { animation: none; }
 }
+.avatar-row { display: flex; gap: 1rem; align-items: center; margin-bottom: .5rem; }
+.avatar { width: 5rem; height: 5rem; border-radius: 50%; object-fit: cover; border: 1px solid #8c6a32; background: #e7d3a1; }

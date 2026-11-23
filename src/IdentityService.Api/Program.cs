@@ -15,6 +15,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddDbContext<IdentityDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Identity") ?? "Data Source=identity.db"));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+// Environment-specific directory; point it at shared persistent storage when running more than one instance.
+builder.Services.AddSingleton<IProfilePictureStore>(_ =>
+    new FileProfilePictureStore(builder.Configuration["ProfilePictures:Path"] ?? "profile-pictures"));
 builder.Services.AddScoped<IUserAppService, UserAppService>();
 
 // Resource server: the JWT handler validates signature, issuer, audience and lifetime.
