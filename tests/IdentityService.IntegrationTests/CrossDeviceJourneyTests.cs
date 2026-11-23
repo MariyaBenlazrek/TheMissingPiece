@@ -70,10 +70,13 @@ public class CrossDeviceJourneyTests : IClassFixture<ApiFactory>
         await deviceA.PutAsJsonAsync("/api/users/me", new UpsertProfileRequest("S", "jsign@x.com"));
         await deviceA.PutAsync("/api/users/me/picture", TestImages.Upload(TestImages.Png(), "image/png"));
 
-        // Signing out removes the token from the device; the next request carries none.
-        deviceA.DefaultRequestHeaders.Authorization = null;
+        // Signing out revokes Device A's token. Device B keeps its own token.
+        Assert.Equal(HttpStatusCode.NoContent, (await deviceA.PostAsync("/api/users/me/logout", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await deviceA.GetAsync("/api/users/me/picture")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await deviceB.GetAsync("/api/users/me/picture")).StatusCode);
+
+        deviceA.DefaultRequestHeaders.Authorization = null;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await deviceA.GetAsync("/api/users/me/picture")).StatusCode);
 
         // An expired token (a device that stayed signed in too long) is refused as well.
         var expired = _f.ClientWith(ApiFactory.Token(Scopes, sub: sub, lifetime: TimeSpan.FromSeconds(-30)));

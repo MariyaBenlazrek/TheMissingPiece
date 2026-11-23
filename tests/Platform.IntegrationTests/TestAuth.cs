@@ -58,7 +58,7 @@ public static class TestAuth
         var jwt = new JwtSecurityToken(
             Issuer,
             Audience,
-            [new Claim("sub", sub), new Claim("scope", scope ?? AllScopes)],
+            [new Claim("sub", sub), new Claim("scope", scope ?? AllScopes), new Claim("jti", Guid.NewGuid().ToString("N"))],
             notBefore: now.AddMinutes(-1),
             expires: now.AddMinutes(30),
             signingCredentials: new SigningCredentials(Key, SecurityAlgorithms.HmacSha256)); // test-only key, never a production secret

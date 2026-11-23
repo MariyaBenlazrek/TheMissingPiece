@@ -366,3 +366,6 @@ FodyWeavers.xsd
 *.db-shm
 *.db-wal
 profile-pictures/
+
+# Local Keycloak credentials. Copy .env.example to .env.
+.env

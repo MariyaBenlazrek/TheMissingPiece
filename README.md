@@ -45,10 +45,11 @@ The APIs are resource servers. Settings live in `Auth:Authority` and `Auth:Audie
 
 This needs Docker.
 
-1. From the repo root, `docker compose up` and wait until Keycloak finishes importing the realm.
-2. Start each API with `dotnet run --project src/<Service>.Api`. The Case and Evidence APIs insert The Blackwood Murder the first time their Development databases are empty.
-3. In `src/MissingPiece.Client`, copy `.env.example` to `.env.local` and run `npm run dev`.
-4. Open http://localhost:5173 and sign in as `player` / `player`. That password is only for this local Keycloak. The Keycloak admin console uses `admin` / `admin`.
+1. From the repo root, copy `.env.example` to `.env` and set `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, and `PLAYER_PASSWORD`. Those values stay out of git. The player username imported by the realm is `player`.
+2. Run `docker compose up` and wait until Keycloak finishes importing the realm.
+3. Start each API with `dotnet run --project src/<Service>.Api`. The Case and Evidence APIs insert The Blackwood Murder the first time their Development databases are empty.
+4. In `src/MissingPiece.Client`, copy `.env.example` to `.env.local` and run `npm run dev`.
+5. Open http://localhost:5173 and sign in as `player` with the `PLAYER_PASSWORD` from your `.env`. The Keycloak admin console uses the admin username and password from that same file.
 
 Available cases lists The Blackwood Murder. Start an investigation from that case. The restaurant receipt stays locked until a discovery is recorded.
 

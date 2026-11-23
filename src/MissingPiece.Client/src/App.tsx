@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { BrowserRouter, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
-import { finishSignIn, userManager } from './auth'
+import { finishSignIn, signOut } from './auth'
 import { CaseBriefing, Cases } from './desk/Cases'
 import { InvestigationView, Investigations } from './desk/InvestigationDesk'
 import { ProfileCard } from './desk/ProfileCard'
@@ -27,7 +27,7 @@ function Shell() {
           <NavLink to="/">Cases</NavLink>
           <NavLink to="/investigations">Investigations</NavLink>
           <NavLink to="/profile">Profile</NavLink>
-          <button type="button" onClick={() => userManager.signoutRedirect()}>Sign out</button>
+          <button type="button" onClick={() => { void signOut() }}>Sign out</button>
         </nav>
       </header>
       <main><Outlet /></main>

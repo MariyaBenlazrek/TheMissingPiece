@@ -4,6 +4,7 @@ using EvidenceService.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -44,6 +45,10 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
             services.AddDbContext<EvidenceDbContext>(options => options.UseSqlite(_connection));
             services.RemoveAll<ICompletedInterviewCount>();
             services.AddSingleton<ICompletedInterviewCount, MutableCompletedInterviews>();
+            services.RemoveAll<IInvestigationAccess>();
+            services.AddSingleton<IInvestigationAccess, MutableInvestigationAccess>();
+            services.RemoveAll<IRevocationLookup>();
+            services.AddSingleton<IRevocationLookup>(new NotRevoked());
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 options.Authority = null;
@@ -63,6 +68,11 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
                     NameClaimType = JwtRegisteredClaimNames.Sub
                 };
             });
+        });
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IRevocationLookup>();
+            services.AddSingleton<IRevocationLookup>(new NotRevoked());
         });
     }
 
@@ -85,7 +95,8 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
             Subject = new System.Security.Claims.ClaimsIdentity(new[]
             {
                 new System.Security.Claims.Claim(JwtRegisteredClaimNames.Sub, userId),
-                new System.Security.Claims.Claim("scope", scope)
+                new System.Security.Claims.Claim("scope", scope),
+                new System.Security.Claims.Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
             }),
             Issuer = issuer ?? TestIssuer,
             Audience = audience ?? TestAudience,
@@ -107,4 +118,18 @@ public sealed class MutableCompletedInterviews : ICompletedInterviewCount
 
     public Task<int> CountCompletedAsync(Guid investigationId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Completed);
+}
+
+file sealed class NotRevoked : IRevocationLookup
+{
+    public Task<RevocationResult> CheckAsync(string jti, CancellationToken ct = default) =>
+        Task.FromResult(RevocationResult.Active);
+}
+
+public sealed class MutableInvestigationAccess : IInvestigationAccess
+{
+    public bool Owns { get; set; } = true;
+
+    public Task<bool> OwnsAsync(Guid investigationId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Owns);
 }

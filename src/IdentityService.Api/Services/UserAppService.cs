@@ -54,7 +54,10 @@ public class UserAppService(IUserRepository repo, IProfilePictureStore pictures,
 
         string key;
         try { key = await pictures.SaveAsync(data, ct); }
-        catch (IOException ex) { throw Unavailable(ex); }
+        catch (Exception ex) when (ex is IOException or ArgumentException) { throw Unavailable(ex); }
+
+        if (!IsStorageKey(key))
+            throw Unavailable(new InvalidOperationException("Picture storage returned an unusable key."));
 
         string? previous;
         try
@@ -81,8 +84,11 @@ public class UserAppService(IUserRepository repo, IProfilePictureStore pictures,
             var stream = await pictures.OpenReadAsync(user.PictureKey, ct);
             return stream is null ? null : (stream, user.PictureContentType!);
         }
-        catch (IOException ex) { throw Unavailable(ex); }
+        catch (Exception ex) when (ex is IOException or ArgumentException) { throw Unavailable(ex); }
     }
+
+    private static bool IsStorageKey(string key) =>
+        key.Length == 32 && key.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     private StorageUnavailableException Unavailable(Exception ex)
     {

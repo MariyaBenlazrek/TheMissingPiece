@@ -166,6 +166,31 @@ public sealed class InvestigationsApiTests : IClassFixture<InvestigationApiFacto
     }
 
     [Fact]
+    public async Task Access_IsNoContentForTheOwnerAndNotFoundOtherwise()
+    {
+        var (userId, id) = await CreateInvestigationAsync();
+
+        using var ownerRequest = new HttpRequestMessage(HttpMethod.Get, $"/api/investigations/{id}/access");
+        ownerRequest.Headers.Authorization = Bearer(userId, "investigations.read");
+        var owner = await _client.SendAsync(ownerRequest);
+        Assert.Equal(HttpStatusCode.NoContent, owner.StatusCode);
+
+        using var otherRequest = new HttpRequestMessage(HttpMethod.Get, $"/api/investigations/{id}/access");
+        otherRequest.Headers.Authorization = Bearer(Guid.NewGuid(), "investigations.read");
+        var other = await _client.SendAsync(otherRequest);
+        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
+
+        using var missingRequest = new HttpRequestMessage(HttpMethod.Get, $"/api/investigations/{Guid.NewGuid()}/access");
+        missingRequest.Headers.Authorization = Bearer(userId, "investigations.read");
+        var missing = await _client.SendAsync(missingRequest);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+
+        using var anonymous = new HttpRequestMessage(HttpMethod.Get, $"/api/investigations/{id}/access");
+        var unsigned = await _client.SendAsync(anonymous);
+        Assert.Equal(HttpStatusCode.Unauthorized, unsigned.StatusCode);
+    }
+
+    [Fact]
     public async Task SubmitAccusation_RejectsSecondAccusation()
     {
         var userId = Guid.NewGuid();
@@ -272,7 +297,8 @@ public sealed class InvestigationsApiTests : IClassFixture<InvestigationApiFacto
             claims:
             [
                 new(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new("scope", scope)
+                new("scope", scope),
+                new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
             ],
             expires: DateTime.UtcNow.AddMinutes(5),
             signingCredentials: credentials);

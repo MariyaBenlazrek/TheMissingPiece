@@ -36,15 +36,27 @@ builder.Services.AddHttpClient<ICompletedInterviewCount, CompletedInterviewClien
 {
     client.BaseAddress = new Uri(builder.Configuration["Services:Interview"] ?? "http://localhost:5005/");
 });
+builder.Services.AddHttpClient<IInvestigationAccess, InvestigationAccessClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Investigation"] ?? "http://localhost:5003/");
+});
 builder.Services.AddScoped<EvidenceApplicationService>();
+
+RequireAuthConfiguration(builder.Configuration);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.Authority = builder.Configuration["Auth:Authority"];
     options.Audience = builder.Configuration["Auth:Audience"];
     options.MapInboundClaims = false;
+    options.TokenValidationParameters.ClockSkew = TimeSpan.Zero;
     if (builder.Environment.IsDevelopment()) options.RequireHttpsMetadata = false;
 });
+builder.Services.AddHttpClient<IRevocationLookup, HttpRevocationLookup>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Identity"] ?? "http://localhost:5001/");
+    client.Timeout = TimeSpan.FromSeconds(2);
+}).RemoveAllLoggers();
 
 builder.Services.AddAuthorization(options =>
 {
@@ -80,6 +92,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseCors("AllowLocalhost");
 app.UseAuthentication();
+app.UseRevocationGate();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
@@ -100,5 +113,14 @@ if (app.Environment.IsDevelopment())
 }
 
 await app.RunAsync();
+
+static void RequireAuthConfiguration(IConfiguration config)
+{
+    var authority = config["Auth:Authority"];
+    if (!Uri.TryCreate(authority, UriKind.Absolute, out _))
+        throw new InvalidOperationException($"Auth:Authority must be an absolute URI (got '{authority}').");
+    if (string.IsNullOrWhiteSpace(config["Auth:Audience"]))
+        throw new InvalidOperationException("Auth:Audience must be set.");
+}
 
 public partial class Program;

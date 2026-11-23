@@ -1,11 +1,20 @@
 services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
-    command: start-dev --import-realm
+    env_file:
+      - .env
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -eu
+        mkdir -p /opt/keycloak/data/import
+        sed "s|PLAYER_PASSWORD_PLACEHOLDER|$${PLAYER_PASSWORD}|g" /opt/keycloak/data/import-template/missingpiece-realm.json > /opt/keycloak/data/import/missingpiece-realm.json
+        exec /opt/keycloak/bin/kc.sh start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?Set KC_BOOTSTRAP_ADMIN_USERNAME in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?Set KC_BOOTSTRAP_ADMIN_PASSWORD in .env}
+      PLAYER_PASSWORD: ${PLAYER_PASSWORD:?Set PLAYER_PASSWORD in .env}
     ports:
       - "8080:8080"
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     volumes:
-      - ./infra/keycloak/missingpiece-realm.json:/opt/keycloak/data/import/missingpiece-realm.json
+      - ./infra/keycloak/missingpiece-realm.json:/opt/keycloak/data/import-template/missingpiece-realm.json:ro

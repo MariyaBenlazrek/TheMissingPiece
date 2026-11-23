@@ -25,19 +25,24 @@ public sealed class PlatformFixture : IAsyncLifetime
         var cases = new PlatformHost<CaseApi::Program>("Cases", new Dictionary<string, string?>
         {
             ["Services:Key"] = "missingpiece-dev-key",
+            ["Services:Identity"] = "http://identity.test/",
         }, _router);
         var evidence = new PlatformHost<EvidenceApi::Program>("Evidence", new Dictionary<string, string?>
         {
             ["Services:Interview"] = "http://interview.test/",
+            ["Services:Investigation"] = "http://investigation.test/",
+            ["Services:Identity"] = "http://identity.test/",
         }, _router);
         var investigations = new PlatformHost<InvestigationApi::Program>("Investigations", new Dictionary<string, string?>
         {
             ["Services:Case"] = "http://case.test/",
             ["Services:Evidence"] = "http://evidence.test/api/",
+            ["Services:Identity"] = "http://identity.test/",
         }, _router);
         var interviews = new PlatformHost<InterviewApi::Program>("Interviews", new Dictionary<string, string?>
         {
             ["Services:Investigation"] = "http://investigation.test/",
+            ["Services:Identity"] = "http://identity.test/",
             ["Botpress:WebhookId"] = "",
         }, _router);
         var progress = new PlatformHost<ProgressApi::Program>("Progress", new Dictionary<string, string?>
@@ -47,6 +52,7 @@ public sealed class PlatformFixture : IAsyncLifetime
             ["Services:Evidence"] = "http://evidence.test/api/",
             ["Services:Interview"] = "http://interview.test/",
             ["Services:Key"] = "missingpiece-dev-key",
+            ["Services:Identity"] = "http://identity.test/",
         }, _router);
 
         _hosts.AddRange([identity, cases, evidence, investigations, interviews, progress]);

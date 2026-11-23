@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -33,7 +34,7 @@ public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
         var jwt = new JwtSecurityToken(
             issuer ?? Issuer,
             audience ?? Audience,
-            [new System.Security.Claims.Claim("sub", sub), new System.Security.Claims.Claim("scope", scope)],
+            [new System.Security.Claims.Claim("sub", sub), new System.Security.Claims.Claim("scope", scope), new System.Security.Claims.Claim("jti", Guid.NewGuid().ToString("N"))],
             notBefore: now.AddMinutes(-5),
             expires: now.Add(lifetime ?? TimeSpan.FromMinutes(5)),
             signingCredentials: new SigningCredentials(
@@ -67,6 +68,8 @@ public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
             var caseClient = services.SingleOrDefault(d => d.ServiceType == typeof(ICaseClient));
             if (caseClient is not null) services.Remove(caseClient);
             services.AddSingleton<ICaseClient, AllowCase>();
+            services.RemoveAll<IRevocationLookup>();
+            services.AddSingleton<IRevocationLookup>(new NotRevoked());
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 options.Authority = null;
@@ -86,6 +89,11 @@ public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
                     NameClaimType = JwtRegisteredClaimNames.Sub
                 };
             });
+        });
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IRevocationLookup>();
+            services.AddSingleton<IRevocationLookup>(new NotRevoked());
         });
     }
 
@@ -107,4 +115,10 @@ public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
 
         base.Dispose(disposing);
     }
+}
+
+file sealed class NotRevoked : IRevocationLookup
+{
+    public Task<RevocationResult> CheckAsync(string jti, CancellationToken ct = default) =>
+        Task.FromResult(RevocationResult.Active);
 }

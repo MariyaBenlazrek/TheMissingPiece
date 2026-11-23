@@ -61,6 +61,20 @@ namespace IdentityService.Data.Migrations
 
                     b.ToTable("Users");
                 });
+
+            modelBuilder.Entity("IdentityService.Data.Entities.RevokedAccessToken", b =>
+                {
+                    b.Property<string>("Jti")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Jti");
+
+                    b.ToTable("RevokedTokens");
+                });
 #pragma warning restore 612, 618
         }
     }

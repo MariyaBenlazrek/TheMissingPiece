@@ -7,6 +7,7 @@ export const userManager = new UserManager({
   authority: import.meta.env.VITE_OIDC_AUTHORITY,
   client_id: import.meta.env.VITE_OIDC_CLIENT_ID,
   redirect_uri: `${window.location.origin}/callback`,
+  post_logout_redirect_uri: `${window.location.origin}/`,
   response_type: 'code',
   scope: 'openid profile identity.read identity.write cases.read cases.write investigations.read investigations.write evidence.read evidence.write interviews.read interviews.write progress.read',
   userStore: new WebStorageStateStore({ store: sessionStorage }),
@@ -56,4 +57,27 @@ export function finishSignIn() {
     }
   }
   return pendingSignIn.done
+}
+
+const identityBase = import.meta.env.DEV ? '' : (import.meta.env.VITE_IDENTITY_API || 'http://localhost:5001')
+
+/** Revokes this device's access token, then drops the local user. A failed call still leaves this device signed out. */
+export async function signOut() {
+  try {
+    const user = await userManager.getUser()
+    if (user && !user.expired) {
+      await fetch(`${identityBase}/api/users/me/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${user.access_token}` },
+      })
+    }
+  } catch {
+    // The token is cleared next, so this tab cannot send it again.
+  }
+  await userManager.removeUser()
+  try {
+    await userManager.signoutRedirect({ post_logout_redirect_uri: `${window.location.origin}/` })
+  } catch {
+    // The stored user is already gone, so this tab cannot send its token again.
+  }
 }

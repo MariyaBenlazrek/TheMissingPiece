@@ -105,7 +105,7 @@
       "firstName": "Player",
       "lastName": "Demo",
       "credentials": [
-        { "type": "password", "value": "player", "temporary": false }
+        { "type": "password", "value": "PLAYER_PASSWORD_PLACEHOLDER", "temporary": false }
       ]
     }
   ]
