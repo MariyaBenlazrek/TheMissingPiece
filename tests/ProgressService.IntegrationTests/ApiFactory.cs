@@ -5,8 +5,12 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using ProgressService.Api.Services;
 
 namespace ProgressService.IntegrationTests;
 
@@ -21,18 +25,32 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Progress", $"Data Source={_db}");
-        builder.ConfigureServices(s => s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
+        builder.UseSetting("Auth:Authority", "");
+        builder.ConfigureServices(s =>
         {
-            o.Authority = null;
-            o.MetadataAddress = null!;
-            o.Audience = Audience;
-            o.TokenValidationParameters = new TokenValidationParameters
+            s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
             {
-                ValidIssuer = Issuer, ValidAudience = Audience, IssuerSigningKey = Key,
-                ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true,
-                ValidateIssuerSigningKey = true, ClockSkew = TimeSpan.Zero,
-            };
-        }));
+                // A set authority makes every authenticated request wait on the identity provider.
+                o.Authority = null;
+                o.MetadataAddress = null!;
+                o.BackchannelTimeout = TimeSpan.FromMilliseconds(50);
+                o.Configuration = new OpenIdConnectConfiguration { Issuer = Issuer };
+                o.Configuration.SigningKeys.Add(Key);
+                o.Audience = Audience;
+                o.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = Issuer, ValidAudience = Audience, IssuerSigningKey = Key,
+                    ValidateIssuer = true, ValidateAudience = true, ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true, ClockSkew = TimeSpan.Zero,
+                };
+            });
+        });
+        // After the app's registration. A handler on the HTTP factory did not stop the socket waits.
+        builder.ConfigureTestServices(s =>
+        {
+            s.RemoveAll<IProgressSources>();
+            s.AddSingleton<IProgressSources, NoLiveServices>();
+        });
     }
 
     public static string Token(string scope = "", string sub = "user-1", string? issuer = null, string? audience = null,
@@ -54,6 +72,19 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 
     public static SecurityKey WrongKey => new SymmetricSecurityKey(Encoding.UTF8.GetBytes("a-completely-different-key-32-bytes!!"));
+
+    /// <summary>Same result as a service that cannot be reached, without opening a socket.</summary>
+    private sealed class NoLiveServices : IProgressSources
+    {
+        public Task<LiveCounts?> TryLoadAsync(Guid investigationId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<LiveCounts?>(null);
+
+        public Task<InvestigationRef?> TryInvestigationAsync(Guid investigationId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<InvestigationRef?>(null);
+
+        public Task<CaseSolution?> TrySolutionAsync(Guid caseId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<CaseSolution?>(null);
+    }
 
     protected override void Dispose(bool disposing)
     {
