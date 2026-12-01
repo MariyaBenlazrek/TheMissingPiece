@@ -1,7 +1,7 @@
 ---
 description: "Implements pure domain entities, value objects, invariants, and domain services in the .Domain projects."
 name: "Domain Developer"
-tools: [read, edit, search]
+tools: [read, edit, search, execute]
 user-invocable: true
 disable-model-invocation: false
 ---
