@@ -28,5 +28,13 @@ description: >-
 | Valid token with a different scope (read vs write) | 403 |
 | Endpoint marked `[AllowAnonymous]`, no token | 2xx |
 
+## Required log check (any code that handles a token or credential)
+- Capture log output on the success path and the rejected path.
+- Assert it contains no raw token, password, email, or subject identifier.
+
+## Culture independence
+- Parse numeric and date limits written as text with the invariant culture.
+- Test numeric and date validation under a comma-decimal culture as well as the default.
+
 ## Done when
 `dotnet build` and `dotnet test` report zero errors and zero warnings.
