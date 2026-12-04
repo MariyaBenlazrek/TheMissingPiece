@@ -20,8 +20,16 @@ This document covers the six security areas required by Milestone 4: authenticat
 
 **Mitigation:** Every API is a resource server using `AddJwtBearer` configured from `Auth:Authority` and `Auth:Audience`. The handler validates signature, issuer, audience, and lifetime, with `ClockSkew` set to zero. A token with no `jti` is rejected. Tokens are never trusted from decoded contents or client-supplied headers. Config is validated at startup on every API so a missing or malformed authority or audience fails the service, not the first request. `ProfilePictures` startup validation stays on Identity, the only service that stores pictures.
 
+**Identity provider hardening (feedback fix, A04/A07):** the Keycloak realm (`infra/keycloak/missingpiece-realm.json`) now sets:
+- `sslRequired: "external"`, so token requests from outside localhost and private networks must use HTTPS (previously `none`).
+- `accessTokenLifespan: 300` (5 minutes, previously 1,800 s). The client renews tokens automatically with the refresh token, which also shortens how long a stolen access token is useful.
+- Brute-force protection: after 5 failed logins the account is temporarily locked, starting at 60 s and growing up to 15 minutes. The lockout is not permanent, so an attacker cannot lock a player out for good.
+- A password policy: at least 12 characters, and not equal to the username or email.
+
 **Evidence:**
 - `src/*/Api/Program.cs` — `AddJwtBearer(o => { o.Authority = ...; o.Audience = ...; })` on all six services
+- `infra/keycloak/missingpiece-realm.json` — `sslRequired`, `accessTokenLifespan`, `bruteForceProtected`, `failureFactor`, `passwordPolicy`
+- Manual check: after `docker compose down` and `up`, the player signs in and completes a case; five wrong passwords lock the account and the correct password is refused until the wait ends.
 - M4-06: `src/IdentityService.Domain/Options/AuthOptions.cs` + `ValidateOnStart` in `IdentityService.Api/Program.cs`
 - `tests/IdentityService.IntegrationTests/AuthTests.cs` — missing, expired, malformed, wrong-issuer, wrong-audience all rejected with 401; valid accepted.
 
@@ -102,12 +110,16 @@ This document covers the six security areas required by Milestone 4: authenticat
 - **No secrets in the repo** — verified by `git log --all -S "BEGIN.*PRIVATE KEY"` and `git log --all -S "SigningKey"` (empty) and by `git log --all -S "VITE_DEV_TOKEN"` (matches only the `.env.example` placeholder, no token value).
 - **Client never holds a bearer token in code.** `MissingPiece.Client/.env.example` is placeholder-only; `.env*` is gitignored; source files don't reference `VITE_DEV_TOKEN` (verified by `Select-String` search).
 - **Fail-fast on config errors:** Identity validates `Auth` and `ProfilePictures` with `ValidateOnStart()`. Case, Evidence, Interview, Investigation, and Progress reject a missing audience or a non-absolute `Auth:Authority` before they build JWT authentication.
-- **Keycloak passwords are not in git.** `docker-compose.yml` reads `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` from a gitignored `.env`. The committed realm file contains `PLAYER_PASSWORD_PLACEHOLDER`; the container substitutes `PLAYER_PASSWORD` at start. `.env.example` has empty values.
+- **CORS comes from configuration (feedback fix, A01).** All six APIs read allowed origins from `Cors:Origins` and use one default policy without `AllowCredentials()`. Evidence and Investigation previously hard-coded `localhost:5173` and `localhost:3000` with credentials outside the Development guard. Bearer tokens travel in the `Authorization` header, so credentialed CORS is not needed. Each deployed environment supplies its own client origin.
+- **HSTS outside Development (feedback fix, A02).** All six APIs call `UseHsts()` when the environment is not Development, so browsers keep to HTTPS after the first secure response. `UseHttpsRedirection()` is not added: in the deployed environment TLS ends at the ingress in front of the containers, and the APIs receive plain HTTP from it, so a redirect inside the app would not add protection.
+- **Keycloak passwords are not in git.** `docker-compose.yml` reads `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` from a gitignored `.env`. The committed realm file contains `PLAYER_PASSWORD_PLACEHOLDER`; the container substitutes `PLAYER_PASSWORD` at start. `.env.example` has empty values. The earlier `admin`/`admin` defaults in `docker-compose.yml` are gone: compose refuses to start when the variables are not set.
 
 **Evidence:**
 - M4-06: `src/IdentityService.Domain/Options/AuthOptions.cs` + `ProfilePictureOptions.cs` + `ValidateOnStart` registrations
 - `tests/IdentityService.UnitTests/AuthOptionsTests.cs` + `ProfilePictureOptionsTests.cs`
 - Grep evidence documented above
+- `src/*/Api/Program.cs` — `AddCors` with `Cors:Origins`, `UseHsts()` outside Development
+- `src/EvidenceService.Api/appsettings.json`, `src/InvestigationService.Api/appsettings.json` — `Cors:Origins`
 
 ---
 

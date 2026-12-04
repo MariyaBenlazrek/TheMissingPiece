@@ -12,17 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-// Add CORS for local development
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowLocalhost", policy =>
-    {
-        policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
-            .AllowAnyMethod()
-            .AllowAnyHeader()
-            .AllowCredentials();
-    });
-});
+// Browser origins come from configuration per environment. Bearer tokens are sent in a header, so no credentials are allowed.
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).AllowAnyHeader().AllowAnyMethod()));
 
 builder.Services.AddDbContext<EvidenceDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Evidence") ?? "Data Source=evidence.db"));
@@ -90,7 +82,8 @@ builder.Services.AddSwaggerGen(options =>
 var app = builder.Build();
 
 app.UseExceptionHandler();
-app.UseCors("AllowLocalhost");
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseCors();
 app.UseAuthentication();
 app.UseRevocationGate();
 app.UseAuthorization();
