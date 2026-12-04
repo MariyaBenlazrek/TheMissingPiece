@@ -30,6 +30,8 @@ public class UserProfile
     public string? PictureKey { get; private set; }
     public string? PictureContentType { get; private set; }
     public DateTime? PictureUpdatedAt { get; private set; }
+    /// <summary>Concurrency token: changes on every picture replace, so two simultaneous replaces cannot both win.</summary>
+    public Guid PictureVersion { get; private set; }
 
     public void Update(string displayName, string email)
     {
@@ -48,6 +50,7 @@ public class UserProfile
         PictureKey = key;
         PictureContentType = ProfilePictureRules.ContentType(format);
         PictureUpdatedAt = DateTime.UtcNow;
+        PictureVersion = Guid.NewGuid();
         return previous;
     }
 

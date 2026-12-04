@@ -45,8 +45,9 @@ The APIs are resource servers. Settings live in `Auth:Authority` and `Auth:Audie
 
 This needs Docker.
 
-1. From the repo root, copy `.env.example` to `.env` and set `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, and `PLAYER_PASSWORD`. Those values stay out of git. The player username imported by the realm is `player`.
-2. Run `docker compose up` and wait until Keycloak finishes importing the realm.
+1. From the repo root, copy `.env.example` to `.env` and set `KC_BOOTSTRAP_ADMIN_USERNAME`, `KC_BOOTSTRAP_ADMIN_PASSWORD`, `PLAYER_PASSWORD` (12 characters or more), and `PROGRESS_CLIENT_SECRET`. Those values stay out of git. The player username imported by the realm is `player`.
+   Give the Progress API the same client secret, once: `dotnet user-secrets set ServiceAuth:ClientSecret <value> --project src/ProgressService.Api`. Progress uses it to get its own `cases.solution` token from Keycloak (client credentials) before it reads a hidden case solution.
+2. Run `docker compose up` and wait until Keycloak finishes importing the realm. After changing the realm file or `.env`, run `docker compose down` first so the realm is imported again.
 3. Start each API with `dotnet run --project src/<Service>.Api`. The Case and Evidence APIs insert The Blackwood Murder the first time their Development databases are empty.
 4. In `src/MissingPiece.Client`, copy `.env.example` to `.env.local` and run `npm run dev`.
 5. Open http://localhost:5173 and sign in as `player` with the `PLAYER_PASSWORD` from your `.env`. The Keycloak admin console uses the admin username and password from that same file.
@@ -59,6 +60,8 @@ Available cases lists The Blackwood Murder. Start an investigation from that cas
 dotnet test FinalProject.slnx
 npm run build --prefix src/MissingPiece.Client
 ```
+
+Package versions are pinned in `packages.lock.json` files. After adding or upgrading a package, run `dotnet restore FinalProject.slnx` and commit the changed lock files. CI (`.github/workflows/ci.yml`) restores in locked mode, builds, runs every test project, lints and builds the client, and lists vulnerable packages. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for NuGet, npm, and GitHub Actions.
 
 Copy `src/MissingPiece.Client/.env.example` to `.env.local` before `npm run dev`. The dev server proxies `/api/*` to ports 5001–5006.
 

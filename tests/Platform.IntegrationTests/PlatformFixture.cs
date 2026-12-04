@@ -24,7 +24,6 @@ public sealed class PlatformFixture : IAsyncLifetime
         var identity = new PlatformHost<IdentityApi::Program>("Identity", Empty, _router);
         var cases = new PlatformHost<CaseApi::Program>("Cases", new Dictionary<string, string?>
         {
-            ["Services:Key"] = "missingpiece-dev-key",
             ["Services:Identity"] = "http://identity.test/",
         }, _router);
         var evidence = new PlatformHost<EvidenceApi::Program>("Evidence", new Dictionary<string, string?>
@@ -51,8 +50,10 @@ public sealed class PlatformFixture : IAsyncLifetime
             ["Services:Case"] = "http://case.test/",
             ["Services:Evidence"] = "http://evidence.test/api/",
             ["Services:Interview"] = "http://interview.test/",
-            ["Services:Key"] = "missingpiece-dev-key",
             ["Services:Identity"] = "http://identity.test/",
+            ["ServiceAuth:ClientId"] = ServiceClientId,
+            ["ServiceAuth:ClientSecret"] = ServiceClientSecret,
+            ["ServiceAuth:TokenEndpoint"] = "http://idp.test/token",
         }, _router);
 
         _hosts.AddRange([identity, cases, evidence, investigations, interviews, progress]);
@@ -70,6 +71,7 @@ public sealed class PlatformFixture : IAsyncLifetime
         _router.Map("investigation.test", investigations.Server.CreateHandler());
         _router.Map("interview.test", interviews.Server.CreateHandler());
         _router.Map("progress.test", progress.Server.CreateHandler());
+        _router.Map("idp.test", new FakeTokenEndpoint(ServiceClientId, ServiceClientSecret));
 
         await Task.CompletedTask;
     }
@@ -94,6 +96,8 @@ public sealed class PlatformFixture : IAsyncLifetime
     }
 
     private static readonly Dictionary<string, string?> Empty = new();
+    private const string ServiceClientId = "progress-service";
+    private const string ServiceClientSecret = "test-only-client-secret"; // never used outside tests
 }
 
 [CollectionDefinition("platform")]

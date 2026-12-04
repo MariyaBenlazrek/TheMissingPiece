@@ -123,6 +123,37 @@ This document covers the six security areas required by Milestone 4: authenticat
 
 ---
 
+## 7. Service-to-service access to hidden case solutions (feedback fix, A01/A02)
+
+**Threat:** `GET /api/cases/{id}/solution` was `[AllowAnonymous]` and gated only by a static `X-Service-Key` whose value was committed in `CaseService.Api/appsettings.json` and `ProgressService.Api/appsettings.json`. Anyone with the repository could read every hidden solution.
+
+**Mitigation:**
+- The route now requires a validated access token with the `cases.solution` scope (`ScopePolicies.Solution`). Signature, issuer, audience, lifetime, and `jti` revocation are checked exactly as for player tokens.
+- Only the confidential Keycloak client `progress-service` (service account, no browser flows) is granted `cases.solution`. The public player client is not, so a signed-in player gets 403.
+- Progress gets its token with OAuth 2.0 client credentials (`ClientCredentialsTokenSource`) and caches it until 30 s before expiry. It never forwards the player's token for this call.
+- `Services:Key` and the `X-Service-Key` header are removed from code and configuration. The client secret lives in the gitignored `.env` (substituted into the realm at container start) and in Progress's user secrets or `ServiceAuth__ClientSecret` environment variable.
+
+**Evidence:**
+- `src/CaseService.Api/Controllers/CasesController.cs`, `src/CaseService.Api/Auth/ScopePolicies.cs`
+- `src/ProgressService.Api/Services/ServiceTokenSource.cs`, `src/ProgressService.Api/Services/ProgressSources.cs`
+- `infra/keycloak/missingpiece-realm.json` — `progress-service` client, `cases.solution` scope
+- `tests/CaseService.IntegrationTests/SolutionAuthTests.cs` — no token 401, old header 401, player scopes 403, expired 401, service token 200, missing case 404, solution scope cannot list or write cases
+- `tests/ProgressService.IntegrationTests/ServiceTokenSourceTests.cs` — request shape, caching, refusal, unreachable provider, missing secret
+- `tests/Platform.IntegrationTests/PlayerJourneyTests.cs` (scorecard needs the solution through a fake token endpoint) and `SolutionAccessTests.cs`
+
+---
+
+## 8. Other review findings fixed
+
+| Finding | Fix | Evidence |
+|---|---|---|
+| A08: simultaneous picture replaces are last-write-wins | `UserProfile.PictureVersion` is a concurrency token that changes on every replace. The losing save raises `DbUpdateConcurrencyException`, the new file is deleted, and the API returns 409 with a fixed message. | `UserProfile.cs`, `UserProfileConfiguration.cs`, migration `20261204190000_AddPictureVersion`, `DomainExceptionHandler.cs`, `tests/IdentityService.IntegrationTests/PictureConcurrencyTests.cs`, `tests/IdentityService.UnitTests/PictureVersionTests.cs` |
+| A10: swallowed `catch (JsonException) { }` | Logs a warning with the HTTP status. The body is not logged because it can echo conversation text. | `src/InterviewService.Api/Botpress/HttpBotpressClient.cs` |
+| A03: no CI, lockfile, or Dependabot | GitHub Actions restores in locked mode, builds, tests, and lists vulnerable packages; `RestorePackagesWithLockFile` pins every package; Dependabot checks NuGet, npm, and Actions weekly. | `.github/workflows/ci.yml`, `Directory.Build.props`, `packages.lock.json` files, `.github/dependabot.yml` |
+| D: production secret store described only vaguely | Development: gitignored `.env` and .NET user secrets. Deployed (Milestone 5, Azure Container Apps): Container App secrets referenced as environment variables (`ServiceAuth__ClientSecret`, Keycloak admin and client secrets); nothing secret in images or `appsettings*.json`. | This section, `.env.example`, `README.md` |
+
+---
+
 ## Residual risks (accepted for this milestone)
 
 | Risk | Why accepted | Follow-up |
