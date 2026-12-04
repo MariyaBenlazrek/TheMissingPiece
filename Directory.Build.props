@@ -2,5 +2,7 @@
   <PropertyGroup>
 	<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 	<WarningsNotAsErrors>NU1903</WarningsNotAsErrors>
+	<!-- Pin every resolved package (including transitive ones) in packages.lock.json; CI restores with locked mode. -->
+	<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 </Project>

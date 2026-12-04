@@ -6,7 +6,7 @@ using InterviewService.Api.Auth;
 namespace InterviewService.Api.Botpress;
 
 /// <summary>Botpress Cloud Chat API. The webhook id and encryption key stay in configuration.</summary>
-public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpressClient
+public class HttpBotpressClient(HttpClient http, IConfiguration config, ILogger<HttpBotpressClient> logger) : IBotpressClient
 {
     private const int ReplyAttempts = 20;
     private static readonly TimeSpan ReplyDelay = TimeSpan.FromMilliseconds(400);
@@ -126,7 +126,7 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
             var responseBody = await response.Content.ReadAsStringAsync(ct);
             var status = (int)response.StatusCode;
             response.Dispose();
-            throw new BotpressException(Reason(status, responseBody));
+            throw new BotpressException(Reason(status, responseBody, logger));
         }
         return response;
     }
@@ -143,7 +143,7 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
     private static string Require(string? value, string field) =>
         string.IsNullOrWhiteSpace(value) ? throw new BotpressException($"Botpress did not return a {field}.") : value;
 
-    private static string Reason(int status, string body)
+    private static string Reason(int status, string body, ILogger logger)
     {
         try
         {
@@ -154,7 +154,11 @@ public class HttpBotpressClient(HttpClient http, IConfiguration config) : IBotpr
                 if (!string.IsNullOrWhiteSpace(text)) return text!.Length <= 200 ? text : text[..200];
             }
         }
-        catch (JsonException) { }
+        catch (JsonException)
+        {
+            // Not fatal: the caller still gets a generic reason. The body is not logged because it can echo conversation text.
+            logger.LogWarning("Botpress returned {Status} with an error body that is not valid JSON", status);
+        }
         return $"Botpress returned {status}.";
     }
 }
