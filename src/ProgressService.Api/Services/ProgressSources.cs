@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace ProgressService.Api.Services;
@@ -15,7 +16,7 @@ public interface IProgressSources
 }
 
 /// <summary>Reads live counts from Investigation, Case, Evidence, and Interview. Returns null if any call fails.</summary>
-public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor accessor, IConfiguration config) : IProgressSources
+public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor accessor, IConfiguration config, IServiceTokenSource serviceTokens) : IProgressSources
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -75,15 +76,16 @@ public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor acces
 
     public async Task<CaseSolution?> TrySolutionAsync(Guid caseId, CancellationToken cancellationToken = default)
     {
-        var key = config["Services:Key"];
-        if (string.IsNullOrWhiteSpace(key)) return null;
         try
         {
+            // The solution is service-only: Progress sends its own client-credentials token, never the player's.
+            var token = await serviceTokens.GetTokenAsync(cancellationToken);
+            if (token is null) return null;
             var client = http.CreateClient();
             client.Timeout = TimeSpan.FromSeconds(2);
             client.BaseAddress = new Uri(config["Services:Case"] ?? "http://localhost:5002/");
             using var request = new HttpRequestMessage(HttpMethod.Get, $"api/cases/{caseId}/solution");
-            request.Headers.TryAddWithoutValidation("X-Service-Key", key);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode) return null;
             var body = await response.Content.ReadFromJsonAsync<SolutionRow>(Json, cancellationToken);

@@ -68,6 +68,7 @@ using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.Migrate();
 
 app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
 if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
 app.UseCors();
 app.UseAuthentication(); // before authorization

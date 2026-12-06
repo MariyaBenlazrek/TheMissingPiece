@@ -15,6 +15,7 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
         b.Property(u => u.Role).HasConversion<string>();
         b.Property(u => u.PictureKey).HasMaxLength(32);
         b.Property(u => u.PictureContentType).HasMaxLength(20);
+        b.Property(u => u.PictureVersion).IsConcurrencyToken();
         b.HasIndex(u => u.Email).IsUnique();
     }
 }

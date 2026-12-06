@@ -47,6 +47,10 @@ namespace IdentityService.Data.Migrations
                     b.Property<DateTime?>("PictureUpdatedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("PictureVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("PrefersDarkMode")
                         .HasColumnType("INTEGER");
 
