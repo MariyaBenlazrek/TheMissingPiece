@@ -23,24 +23,23 @@ var evidenceDb = postgres.AddDatabase("evidence-db", "evidence");
 var interviewsDb = postgres.AddDatabase("interviews-db", "interviews");
 var progressDb = postgres.AddDatabase("progress-db", "progress");
 
-// Keycloak with the committed realm. The secrets are substituted into the realm import when the container starts,
-// exactly as docker-compose did. Host port 8080 is fixed because the realm and the client expect that issuer URL.
-var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.4")
-    .WithHttpEndpoint(port: 8080, targetPort: 8080, name: "http")
-    .WithBindMount("../../infra/keycloak/missingpiece-realm.json", "/opt/keycloak/data/import-template/missingpiece-realm.json", isReadOnly: true)
+// The browser-facing client URL. Locally it is the fixed Vite port. On Azure it is a parameter, because the client and Keycloak
+// reference each other (Keycloak needs the client redirect URI, the client needs the Keycloak URL): deploy once, read the client
+// URL from the output, set `Parameters:client-public-url`, and deploy again.
+IResourceBuilder<ParameterResource>? clientPublicUrl = builder.ExecutionContext.IsPublishMode ? builder.AddParameter("client-public-url") : null;
+var clientUrl = clientPublicUrl is null ? ReferenceExpression.Create($"http://localhost:5173") : ReferenceExpression.Create($"{clientPublicUrl}");
+
+// Keycloak from infra/keycloak/Dockerfile: the committed realm and start script are baked into the image (Azure cannot bind-mount).
+// The secrets and client URL are substituted into the realm import when the container starts. Host port 8080 is fixed locally
+// because the realm and the client expect that issuer URL; behind Azure ingress the forwarded headers make the issuer https.
+var keycloak = builder.AddDockerfile("keycloak", "../../infra/keycloak")
+    .WithHttpEndpoint(port: builder.ExecutionContext.IsRunMode ? 8080 : null, targetPort: 8080, name: "http")
     .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", keycloakAdminUser)
     .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", keycloakAdminPassword)
     .WithEnvironment("PLAYER_PASSWORD", playerPassword)
     .WithEnvironment("PROGRESS_CLIENT_SECRET", progressClientSecret)
-    .WithEntrypoint("/bin/bash")
-    // One line on purpose: this file has Windows line endings, and a multi-line script would reach bash with
-    // a trailing carriage return on every command.
-    .WithArgs("-c", string.Join(" && ",
-        "set -eu",
-        "mkdir -p /opt/keycloak/data/import",
-        "sed -e \"s|PLAYER_PASSWORD_PLACEHOLDER|${PLAYER_PASSWORD}|g\" -e \"s|PROGRESS_CLIENT_SECRET_PLACEHOLDER|${PROGRESS_CLIENT_SECRET}|g\" " +
-            "/opt/keycloak/data/import-template/missingpiece-realm.json > /opt/keycloak/data/import/missingpiece-realm.json",
-        "exec /opt/keycloak/bin/kc.sh start-dev --import-realm"))
+    .WithEnvironment("CLIENT_URL", clientUrl)
+    .WithEnvironment("KC_PROXY_HEADERS", "xforwarded")
     .WithHttpHealthCheck("/realms/missingpiece")
     .WithExternalHttpEndpoints();
 
