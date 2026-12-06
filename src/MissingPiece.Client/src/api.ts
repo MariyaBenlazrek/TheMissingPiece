@@ -1,3 +1,4 @@
+import { setting } from './config'
 import { beginSignIn, userManager } from './auth'
 
 export interface CaseSummary { id: string; title: string; victim: string; date: string; difficulty: string; status: string }
@@ -52,12 +53,12 @@ async function call<T>(base: string, path: string, init: RequestInit = {}, signI
 const root = (configured: string | undefined, port: number) =>
   import.meta.env.DEV ? '' : (configured || `http://localhost:${port}`)
 
-const CASE = root(import.meta.env.VITE_CASE_API, 5002)
-const IDENTITY = root(import.meta.env.VITE_IDENTITY_API, 5001)
-const INVESTIGATION = root(import.meta.env.VITE_INVESTIGATION_API, 5003)
-const EVIDENCE = root(import.meta.env.VITE_EVIDENCE_API, 5004)
-const INTERVIEW = root(import.meta.env.VITE_INTERVIEW_API, 5005)
-const PROGRESS = root(import.meta.env.VITE_PROGRESS_API, 5006)
+const CASE = root(setting('VITE_CASE_API'), 5002)
+const IDENTITY = root(setting('VITE_IDENTITY_API'), 5001)
+const INVESTIGATION = root(setting('VITE_INVESTIGATION_API'), 5003)
+const EVIDENCE = root(setting('VITE_EVIDENCE_API'), 5004)
+const INTERVIEW = root(setting('VITE_INTERVIEW_API'), 5005)
+const PROGRESS = root(setting('VITE_PROGRESS_API'), 5006)
 
 export interface Investigation {
   investigationId: string

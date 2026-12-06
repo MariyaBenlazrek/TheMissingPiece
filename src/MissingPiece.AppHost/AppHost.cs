@@ -43,6 +43,7 @@ var keycloak = builder.AddDockerfile("keycloak", "../../infra/keycloak")
     .WithHttpHealthCheck("/realms/missingpiece")
     .WithExternalHttpEndpoints();
 
+// Token issuer seen by the APIs. On Azure this is the public https Keycloak URL, the same one the browser signs in against.
 var authority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/missingpiece");
 
 // Ingress decision (Azure): external for the client, Keycloak and all six APIs, because the production client calls each API
@@ -103,17 +104,46 @@ var progressApi = builder.AddDotnetProject("progress-api", "../ProgressService.A
     .WithHttpHealthCheck("/health")
     .WithExternalHttpEndpoints();
 
-// React client (Vite dev server). Port 5173 is fixed because the Keycloak realm only accepts that redirect URI.
-// The Vite proxy forwards /api/* to the APIs using the service addresses injected by these references.
-builder.AddViteApp("client", "../MissingPiece.Client")
-    .WithEndpoint("http", endpoint => endpoint.Port = 5173)
-    .WithReference(identityApi)
-    .WithReference(caseApi)
-    .WithReference(investigationApi)
-    .WithReference(evidenceApi)
-    .WithReference(interviewApi)
-    .WithReference(progressApi)
-    .WaitFor(keycloak)
-    .WithExternalHttpEndpoints();
+// CORS: the APIs allow only the client origin. appsettings.json already allows localhost:5173, so only Azure needs the override.
+if (builder.ExecutionContext.IsPublishMode)
+{
+    identityApi.WithEnvironment("Cors__Origins__0", clientUrl);
+    caseApi.WithEnvironment("Cors__Origins__0", clientUrl);
+    evidenceApi.WithEnvironment("Cors__Origins__0", clientUrl);
+    investigationApi.WithEnvironment("Cors__Origins__0", clientUrl);
+    interviewApi.WithEnvironment("Cors__Origins__0", clientUrl);
+    progressApi.WithEnvironment("Cors__Origins__0", clientUrl);
+}
+
+if (builder.ExecutionContext.IsRunMode)
+{
+    // React client (Vite dev server). Port 5173 is fixed because the Keycloak realm only accepts that redirect URI.
+    // The Vite proxy forwards /api/* to the APIs using the service addresses injected by these references.
+    builder.AddViteApp("client", "../MissingPiece.Client")
+        .WithEndpoint("http", endpoint => endpoint.Port = 5173)
+        .WithReference(identityApi)
+        .WithReference(caseApi)
+        .WithReference(investigationApi)
+        .WithReference(evidenceApi)
+        .WithReference(interviewApi)
+        .WithReference(progressApi)
+        .WaitFor(keycloak)
+        .WithExternalHttpEndpoints();
+}
+else
+{
+    // Azure: nginx image with the built client. The browser calls every API directly, so it receives their public URLs
+    // as settings (written to config.js at start) instead of build-time values.
+    builder.AddDockerfile("client", "../MissingPiece.Client")
+        .WithHttpEndpoint(targetPort: 80, name: "http")
+        .WithEnvironment("OIDC_AUTHORITY", authority)
+        .WithEnvironment("IDENTITY_API", identityApi.GetEndpoint("http"))
+        .WithEnvironment("CASE_API", caseApi.GetEndpoint("http"))
+        .WithEnvironment("INVESTIGATION_API", investigationApi.GetEndpoint("http"))
+        .WithEnvironment("EVIDENCE_API", evidenceApi.GetEndpoint("http"))
+        .WithEnvironment("INTERVIEW_API", interviewApi.GetEndpoint("http"))
+        .WithEnvironment("PROGRESS_API", progressApi.GetEndpoint("http"))
+        .WithExternalHttpEndpoints();
+}
 
 builder.Build().Run();
