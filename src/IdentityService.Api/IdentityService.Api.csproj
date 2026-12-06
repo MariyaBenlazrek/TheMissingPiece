@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\IdentityService.Data\IdentityService.Data.csproj" />
     <ProjectReference Include="..\IdentityService.Domain\IdentityService.Domain.csproj" />
+    <ProjectReference Include="../MissingPiece.ServiceDefaults/MissingPiece.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="TheMissingPiece.Contracts" />
+    <ProjectReference Include="../MissingPiece.ServiceDefaults/MissingPiece.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

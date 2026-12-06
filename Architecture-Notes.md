@@ -15,4 +15,14 @@ Each service has its own PostgreSQL database: `identity`, `cases`, `investigatio
 - Progress calls Investigation, Case, Evidence, and Interview for live counts, Case for the hidden solution, and Identity for revocation.
 - Case calls Identity for revocation.
 
-Identity does not call the other services. `GET /api/health` is public on every API. Other routes require a bearer token from Keycloak.
+Identity does not call the other services. `GET /api/health`, `/health` and `/alive` are public on every API. Other routes require a bearer token from Keycloak.
+
+## Local composition with .NET Aspire
+
+`src/MissingPiece.AppHost` composes the whole system for development: one PostgreSQL container with six databases, Keycloak with the imported realm, the six APIs, and the Vite client. Every API references `src/MissingPiece.ServiceDefaults` and calls `AddServiceDefaults()` and `MapDefaultEndpoints()`.
+
+- **Service discovery.** The AppHost names each API (`case-api`, `evidence-api`, ...) and sets `Services:*` to `https+http://<name>/`. ServiceDefaults adds service discovery to every `HttpClient`, so those names resolve to the running endpoints. `appsettings.json` keeps fixed localhost addresses, so an API started alone with `dotnet run` still works.
+- **Data ownership.** `WithReference(db, connectionName: ...)` gives each API only its own database's connection string.
+- **Secrets.** The Keycloak admin credentials, the player password and the Progress client secret are AppHost parameters kept in user secrets. Progress and Keycloak receive the same client-secret parameter, so they cannot drift apart. The Postgres password is generated.
+- **Health.** `/health` (readiness) and `/alive` (liveness) are mapped in every environment and allow anonymous access, because each API's fallback policy otherwise requires a signed-in user. They return only a status. The dashboard uses `/health`; Azure Container Apps probes will use the same endpoints.
+- **Trade-off: no automatic retries.** The Aspire template adds the standard resilience handler (retries, circuit breaker) to every `HttpClient`. We removed it. Each cross-service call already has a short timeout and a fallback, and the token-revocation check runs on every request, so retries would multiply latency during an outage and hide failures instead of failing fast. The cost is that one transient network error fails a request instead of being retried.
