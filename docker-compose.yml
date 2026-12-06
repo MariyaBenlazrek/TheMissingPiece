@@ -21,7 +21,7 @@ services:
       - |
         set -eu
         mkdir -p /opt/keycloak/data/import
-        sed -e "s|PLAYER_PASSWORD_PLACEHOLDER|$${PLAYER_PASSWORD}|g" -e "s|PROGRESS_CLIENT_SECRET_PLACEHOLDER|$${PROGRESS_CLIENT_SECRET}|g" -e "s|CLIENT_URL_PLACEHOLDER|$${CLIENT_URL:-http://localhost:5173}|g"/opt/keycloak/data/import-template/missingpiece-realm.json > /opt/keycloak/data/import/missingpiece-realm.json
+        sed -e "s|PLAYER_PASSWORD_PLACEHOLDER|$${PLAYER_PASSWORD}|g" -e "s|PROGRESS_CLIENT_SECRET_PLACEHOLDER|$${PROGRESS_CLIENT_SECRET}|g" -e "s|CLIENT_URL_PLACEHOLDER|$${CLIENT_URL:-http://localhost:5173}|g" /opt/keycloak/data/import-template/missingpiece-realm.json > /opt/keycloak/data/import/missingpiece-realm.json
         exec /opt/keycloak/bin/kc.sh start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?Set KC_BOOTSTRAP_ADMIN_USERNAME in .env}
