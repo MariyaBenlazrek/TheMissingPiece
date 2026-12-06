@@ -88,10 +88,10 @@ public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor acces
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode) return null;
-            var body = await response.Content.ReadFromJsonAsync<SolutionRow>(Json, cancellationToken);
+            var body = await response.Content.ReadFromJsonAsync<CaseSolutionResponse>(Json, cancellationToken);
             return body is null || string.IsNullOrWhiteSpace(body.Solution)
                 ? null
-                : new CaseSolution(body.Solution, body.SuspectNames ?? []);
+                : new CaseSolution(body.Solution, body.SuspectNames);
         }
         catch (Exception)
         {
@@ -115,7 +115,6 @@ public class ProgressSources(IHttpClientFactory http, IHttpContextAccessor acces
 
     private sealed class CaseRef { public Guid CaseId { get; set; } }
     private sealed class InvestigationRow { public Guid CaseId { get; set; } public string? UserId { get; set; } }
-    private sealed class SolutionRow { public string? Solution { get; set; } public List<string>? SuspectNames { get; set; } }
     private sealed class CaseDetail { public List<IdRef>? Suspects { get; set; } }
     private sealed class IdRef { public Guid EvidenceId { get; set; } }
     private sealed class ClueRef { public Guid? RequiredEvidenceId { get; set; } }

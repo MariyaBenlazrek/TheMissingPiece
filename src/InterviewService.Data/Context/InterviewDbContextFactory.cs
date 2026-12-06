@@ -7,5 +7,10 @@ namespace InterviewService.Data.Context;
 public class InterviewDbContextFactory : IDesignTimeDbContextFactory<InterviewDbContext>
 {
     public InterviewDbContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<InterviewDbContext>().UseSqlite("Data Source=interviews.db").Options);
+        new(new DbContextOptionsBuilder<InterviewDbContext>().UseNpgsql(DesignTimeConnection()).Options);
+
+    /// <summary>Design-time placeholder only. Runtime reads configuration and does not use this value.</summary>
+    private static string DesignTimeConnection() =>
+        Environment.GetEnvironmentVariable("ConnectionStrings__Interviews")
+        ?? "Host=localhost;Port=5432;Database=interviews;Username=design;Password=design";
 }

@@ -1,0 +1,6 @@
+CREATE DATABASE identity;
+CREATE DATABASE cases;
+CREATE DATABASE investigations;
+CREATE DATABASE evidence;
+CREATE DATABASE interviews;
+CREATE DATABASE progress;

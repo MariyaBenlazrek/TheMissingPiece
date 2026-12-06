@@ -17,5 +17,10 @@ public class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : Db
 public class IdentityDbContextFactory : Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory<IdentityDbContext>
 {
     public IdentityDbContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<IdentityDbContext>().UseSqlite("Data Source=identity.db").Options);
+        new(new DbContextOptionsBuilder<IdentityDbContext>().UseNpgsql(DesignTimeConnection()).Options);
+
+    /// <summary>Design-time placeholder only. Runtime reads configuration and does not use this value.</summary>
+    private static string DesignTimeConnection() =>
+        Environment.GetEnvironmentVariable("ConnectionStrings__Identity")
+        ?? "Host=localhost;Port=5432;Database=identity;Username=design;Password=design";
 }

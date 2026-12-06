@@ -1,9 +1,10 @@
-# Context Diagram - Milestone 1
+# Context diagram
+
+Each service is one process with its own PostgreSQL database: `identity`, `cases`, `investigations`, `evidence`, `interviews`, and `progress`. The lines are HTTP calls. The client does not reference the API projects.
 
 ```mermaid
 graph LR
-    Client[Client / Swagger / Postman]
-
+    Client[React client]
     Identity[IdentityService :5001]
     Case[CaseService :5002]
     Investigation[InvestigationService :5003]
@@ -18,14 +19,18 @@ graph LR
     Client --> Interview
     Client --> Progress
 
-    Investigation -- "GET /api/cases/{id}" --> Case
-    Investigation -- "GET /api/evidence/{id}" --> Evidence
-    Interview -- "GET /api/investigations/{id}" --> Investigation
-    Progress -- "GET /api/investigations/{id}" --> Investigation
-    Progress -- "GET /api/evidence?caseId=" --> Evidence
+    Investigation -->|"GET /api/cases/{id}"| Case
+    Investigation -->|"GET discoveries"| Evidence
+    Evidence -->|"GET /api/investigations/{id}/access"| Investigation
+    Evidence -->|"GET /api/interviews"| Interview
+    Interview -->|"GET /api/investigations/{id}"| Investigation
+    Progress -->|"counts and solution"| Case
+    Progress --> Investigation
+    Progress --> Evidence
+    Progress --> Interview
+    Case -->|"GET /api/revocations/{jti}"| Identity
+    Investigation -->|"GET /api/revocations/{jti}"| Identity
+    Evidence -->|"GET /api/revocations/{jti}"| Identity
+    Interview -->|"GET /api/revocations/{jti}"| Identity
+    Progress -->|"GET /api/revocations/{jti}"| Identity
 ```
-
-**Reading this diagram:** each box is one independently runnable .NET service.
-IdentityService has no incoming or outgoing service-to-service calls in this
-milestone, proving it's fully independent. Every other line represents a real
-REST call made with `HttpClient`, not just a conceptual relationship.

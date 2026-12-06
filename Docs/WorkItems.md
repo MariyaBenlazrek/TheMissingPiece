@@ -1,5 +1,16 @@
 # Work items
 
+## Milestone 5 data, contracts, tests, and CI
+
+Issue [#60](https://github.com/MariyaBenlazrek/TheMissingPiece/issues/60). One pull request. Each original owner reviews their own service's diff. Contracts, the lock files, and the docs are shared, so a reviewer other than the author reviews those files.
+
+| Area | Reviewer |
+|---|---|
+| Identity and Case | Luca |
+| Investigation and Evidence | Mariya |
+| Interview and Progress | Chris |
+| Contracts, CI lock files, and docs | a reviewer who did not write them |
+
 ## Milestone 4 review fixes (branch `fix/milestone-4-feedback`)
 
 Source: Milestone 4 feedback (85/100). Each row is one tracked item; the reviewer must be a different team member than the owner.

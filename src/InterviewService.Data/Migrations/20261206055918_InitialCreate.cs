@@ -15,13 +15,13 @@ namespace InterviewService.Data.Migrations
                 name: "InterviewSession",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    InvestigationId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    SuspectId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    SuspectName = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    OwnerSubject = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    Status = table.Column<string>(type: "TEXT", maxLength: 20, nullable: false),
-                    BotpressConversationId = table.Column<string>(type: "TEXT", maxLength: 200, nullable: true)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    InvestigationId = table.Column<Guid>(type: "uuid", nullable: false),
+                    SuspectId = table.Column<Guid>(type: "uuid", nullable: false),
+                    SuspectName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    OwnerSubject = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    BotpressConversationId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -32,11 +32,11 @@ namespace InterviewService.Data.Migrations
                 name: "InterviewMessage",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    SessionId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Speaker = table.Column<string>(type: "TEXT", maxLength: 20, nullable: false),
-                    Text = table.Column<string>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    SessionId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Speaker = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Text = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {

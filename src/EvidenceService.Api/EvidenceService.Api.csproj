@@ -10,6 +10,10 @@
 	<PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
   </ItemGroup>
   <ItemGroup>
-	<ProjectReference Include="../EvidenceService.Data/EvidenceService.Data.csproj" />
+    <ProjectReference Include="../EvidenceService.Data/EvidenceService.Data.csproj" />
+    <ProjectReference Include="../Contracts/TheMissingPiece.Contracts/TheMissingPiece.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="TheMissingPiece.Contracts" />
   </ItemGroup>
 </Project>

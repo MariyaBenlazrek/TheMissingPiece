@@ -14,7 +14,7 @@ builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddDbContext<CaseDbContext>(o =>
-    o.UseSqlite(builder.Configuration.GetConnectionString("Cases") ?? "Data Source=cases.db"));
+    o.UseNpgsql(RequireConnectionString(builder.Configuration, "Cases")));
 builder.Services.AddScoped<ICaseRepository, CaseRepository>();
 builder.Services.AddScoped<ICaseAppService, CaseAppService>();
 
@@ -43,7 +43,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<CaseDbContext>().Database.Migrate();
+    ApplySchema(scope.ServiceProvider.GetRequiredService<CaseDbContext>());
     await DevSeed.SeedAsync(scope.ServiceProvider);
 }
 
@@ -56,6 +56,22 @@ app.UseRevocationGate();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+static string RequireConnectionString(IConfiguration configuration, string name)
+{
+    var value = configuration.GetConnectionString(name);
+    if (string.IsNullOrWhiteSpace(value))
+        throw new InvalidOperationException($"ConnectionStrings:{name} must be set.");
+    return value;
+}
+
+static void ApplySchema(DbContext db)
+{
+    if (db.Database.ProviderName?.Contains("Sqlite", StringComparison.Ordinal) == true)
+        db.Database.EnsureCreated();
+    else
+        db.Database.Migrate();
+}
 
 static void RequireAuthConfiguration(IConfiguration config)
 {

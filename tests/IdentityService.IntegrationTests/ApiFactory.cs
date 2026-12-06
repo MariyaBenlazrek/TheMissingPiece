@@ -2,10 +2,15 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
+using IdentityService.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 
 namespace IdentityService.IntegrationTests;
@@ -35,6 +40,13 @@ public class ApiFactory : WebApplicationFactory<Program>
                 ValidateIssuerSigningKey = true, ClockSkew = TimeSpan.Zero,
             };
         }));
+        builder.ConfigureTestServices(s =>
+        {
+            s.RemoveAll<IdentityDbContext>();
+            s.RemoveAll<DbContextOptions<IdentityDbContext>>();
+            s.RemoveAll<IDbContextOptionsConfiguration<IdentityDbContext>>();
+            s.AddDbContext<IdentityDbContext>(o => o.UseSqlite($"Data Source={_db}"));
+        });
     }
 
     public static string Token(string scope = "", string sub = "user-1", string? issuer = null, string? audience = null,

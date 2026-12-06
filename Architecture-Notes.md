@@ -1,76 +1,18 @@
-# Architecture Notes - Milestone 1
+# Architecture notes
 
-## Service boundaries
+Six ASP.NET Core services and one React client. Each service is a Domain, Data, and Api project. Domain has no packages. Data references Domain and owns that service's EF Core model. Api references Data. Case, Evidence, Investigation, and Progress also reference `TheMissingPiece.Contracts` for the two response types that cross a service boundary. No service references another service's project. The client calls the APIs over HTTP.
 
-We split the platform into six services around business capability, matching
-the distinction the course asks us to demonstrate:
+## Databases
 
-- **IdentityService** - who a user is.
-- **CaseService** - the shared, fictional mystery content (one Case exists once,
-  many players investigate it).
-- **InvestigationService** - a single player's personal progress through a case.
-  This is separate from CaseService specifically because case content is shared
-  but investigation state is per-player.
-- **EvidenceService** - the evidence items that exist for a case (shared content,
-  same reasoning as CaseService).
-- **InterviewService** - suspect interview sessions. Kept separate so the eventual
-  Botpress integration is isolated to one service rather than spread everywhere.
-- **ProgressService** - owns no data of its own; it's a pure computation service
-  that combines InvestigationService + EvidenceService data into a completion
-  percentage. This demonstrates that not every service needs its own database.
+Each service has its own PostgreSQL database: `identity`, `cases`, `investigations`, `evidence`, `interviews`, and `progress`. One local Postgres container creates them. Connection strings come from user secrets or environment variables and are not committed. Case, Identity, Interview, and Progress apply migrations on startup. Evidence and Investigation apply them in Development. Automated tests use SQLite and `EnsureCreated`, so the test suite does not need PostgreSQL.
 
-This gives us 6 services
+## Service calls
 
-## Why REST for these interactions
+- The client calls all six APIs.
+- Investigation calls Case to check that a case is published, Evidence for discoveries, and Identity to see if the caller's token was revoked.
+- Evidence calls Investigation for access, Interview for completed interviews, and Identity for revocation.
+- Interview calls Investigation to confirm the investigation, and Identity for revocation.
+- Progress calls Investigation, Case, Evidence, and Interview for live counts, Case for the hidden solution, and Identity for revocation.
+- Case calls Identity for revocation.
 
-We used REST wherever one service needs an immediate answer before it can proceed:
-
-- InvestigationService needs to know a Case exists **before** it lets a player
-  start investigating it - a direct GET call fits naturally.
-- InvestigationService needs to know an Evidence item exists **before** recording
-  a discovery.
-- InterviewService needs to know an Investigation exists **before** starting a
-  session tied to it.
-- ProgressService needs live data from two other services to compute a number
-  right now, on request.
-
-
-
-## Separation of business logic and data access
-
-Every service follows the same layering:
-- **Controllers** - HTTP in/out only, no business rules
-- **Services** - business logic, including the HTTP "client" classes that call
-  other services (e.g. `CaseClient`, `EvidenceClient`)
-- **Repositories** - data access, currently in-memory, behind an interface so a
-  real database can be swapped in without touching business logic
-
-## Cross-service dependency graph
-
-```
-InvestigationService --> CaseService        (validate CaseId)
-InvestigationService --> EvidenceService    (validate EvidenceId)
-InterviewService     --> InvestigationService (validate InvestigationId)
-ProgressService       --> InvestigationService (read investigation + discoveries)
-ProgressService       --> EvidenceService     (read total evidence for the case)
-```
-
-IdentityService currently has no outgoing or incoming dependencies from other
-services - it can run completely on its own, which is useful for demonstrating
-independence.
-
-## Risks / trade-offs
-
-- **Synchronous coupling**: if CaseService is down, InvestigationService cannot
-  start new investigations. In Milestone 2, EvidenceDiscovered / InterviewCompleted
-  style events could reduce some of this - e.g. ProgressService could subscribe to
-  events instead of pulling data on every request.
-- **In-memory storage**: all data resets when a service restarts. Acceptable for
-  Milestone 1; will need real databases (likely one per service, per the course's
-  service-isolation goal) by Milestone 3-4.
-- **No auth yet**: any caller can currently claim to be any UserId. This is
-  explicitly out of scope until Milestone 3, but is worth calling out as a known
-  gap in this milestone's demo.
-- **Botpress not yet integrated**: InterviewService currently just records session
-  start/end without any conversational logic, to keep Milestone 1 focused on
-  service boundaries rather than the game content itself.
+Identity does not call the other services. `GET /api/health` is public on every API. Other routes require a bearer token from Keycloak.

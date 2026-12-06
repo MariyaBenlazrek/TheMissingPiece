@@ -19,7 +19,7 @@ public class EvidenceClient : IEvidenceClient
         _httpClient.Timeout = RequestTimeout;
     }
 
-    public async Task<IReadOnlyList<DiscoveredEvidenceDto>> GetEvidenceForInvestigationAsync(
+    public async Task<IReadOnlyList<DiscoveredEvidenceResponse>> GetEvidenceForInvestigationAsync(
         Guid investigationId,
         CancellationToken cancellationToken = default)
     {
@@ -31,14 +31,14 @@ public class EvidenceClient : IEvidenceClient
             if (!response.IsSuccessStatusCode)
                 throw new InvalidOperationException($"Evidence Service returned {response.StatusCode}: {response.ReasonPhrase}");
 
-            var evidence = await response.Content.ReadFromJsonAsync<List<DiscoveredEvidenceDto>>(
+            var evidence = await response.Content.ReadFromJsonAsync<List<DiscoveredEvidenceResponse>>(
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true }, cancellationToken);
-            return evidence?.AsReadOnly() ?? new List<DiscoveredEvidenceDto>().AsReadOnly();
+            return evidence?.AsReadOnly() ?? new List<DiscoveredEvidenceResponse>().AsReadOnly();
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch evidence for investigation {InvestigationId}; returning an empty list.", investigationId);
-            return new List<DiscoveredEvidenceDto>().AsReadOnly();
+            return new List<DiscoveredEvidenceResponse>().AsReadOnly();
         }
     }
 

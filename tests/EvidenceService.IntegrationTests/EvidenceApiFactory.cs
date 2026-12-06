@@ -33,7 +33,8 @@ public sealed class EvidenceApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Authority"] = TestIssuer,
                 ["Jwt:Issuer"] = TestIssuer,
                 ["Jwt:Audience"] = TestAudience,
-                ["Jwt:SigningKey"] = TestSigningKey
+                ["Jwt:SigningKey"] = TestSigningKey,
+                ["ConnectionStrings:Evidence"] = "Host=unused;Database=evidence"
             });
         });
 

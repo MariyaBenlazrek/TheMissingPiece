@@ -7,5 +7,10 @@ namespace ProgressService.Data.Context;
 public class ProgressDbContextFactory : IDesignTimeDbContextFactory<ProgressDbContext>
 {
     public ProgressDbContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<ProgressDbContext>().UseSqlite("Data Source=progress.db").Options);
+        new(new DbContextOptionsBuilder<ProgressDbContext>().UseNpgsql(DesignTimeConnection()).Options);
+
+    /// <summary>Design-time placeholder only. Runtime reads configuration and does not use this value.</summary>
+    private static string DesignTimeConnection() =>
+        Environment.GetEnvironmentVariable("ConnectionStrings__Progress")
+        ?? "Host=localhost;Port=5432;Database=progress;Username=design;Password=design";
 }
