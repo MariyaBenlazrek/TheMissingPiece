@@ -3,6 +3,10 @@
 // Each API can still be started on its own with `dotnet run`; this AppHost is a development orchestrator, not a runtime dependency.
 var builder = DistributedApplication.CreateBuilder(args);
 
+// Azure Container Apps environment: `aspire deploy` publishes every resource below into it (plus a container registry
+// and Log Analytics workspace). Ignored by `aspire run`, which keeps using local containers and processes.
+builder.AddAzureContainerAppEnvironment("aca-env");
+
 // Secrets are AppHost parameters, read from user secrets (Parameters:<name>) or prompted for by the dashboard. Never in source.
 var keycloakAdminUser = builder.AddParameter("keycloak-admin-username");
 var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
@@ -37,28 +41,34 @@ var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26
         "sed -e \"s|PLAYER_PASSWORD_PLACEHOLDER|${PLAYER_PASSWORD}|g\" -e \"s|PROGRESS_CLIENT_SECRET_PLACEHOLDER|${PROGRESS_CLIENT_SECRET}|g\" " +
             "/opt/keycloak/data/import-template/missingpiece-realm.json > /opt/keycloak/data/import/missingpiece-realm.json",
         "exec /opt/keycloak/bin/kc.sh start-dev --import-realm"))
-    .WithHttpHealthCheck("/realms/missingpiece");
+    .WithHttpHealthCheck("/realms/missingpiece")
+    .WithExternalHttpEndpoints();
 
 var authority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/missingpiece");
 
+// Ingress decision (Azure): external for the client, Keycloak and all six APIs, because the production client calls each API
+// directly from the browser (api.ts) and signs in against Keycloak. PostgreSQL stays internal. Every API still requires a JWT.
 // The six APIs. Resource names are the service-discovery names: "https+http://case-api" resolves to the Case API.
 // Services:* settings override the localhost defaults in appsettings.json, so the same code runs with or without Aspire.
 var identityApi = builder.AddDotnetProject("identity-api", "../IdentityService.Api/IdentityService.Api.csproj")
     .WithReference(identityDb, connectionName: "Identity").WaitFor(identityDb)
     .WithEnvironment("Auth__Authority", authority).WaitFor(keycloak)
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithExternalHttpEndpoints();
 
 var caseApi = builder.AddDotnetProject("case-api", "../CaseService.Api/CaseService.Api.csproj")
     .WithReference(casesDb, connectionName: "Cases").WaitFor(casesDb)
     .WithEnvironment("Auth__Authority", authority).WaitFor(keycloak)
     .WithReference(identityApi).WithEnvironment("Services__Identity", "https+http://identity-api/")
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithExternalHttpEndpoints();
 
 var evidenceApi = builder.AddDotnetProject("evidence-api", "../EvidenceService.Api/EvidenceService.Api.csproj")
     .WithReference(evidenceDb, connectionName: "Evidence").WaitFor(evidenceDb)
     .WithEnvironment("Auth__Authority", authority).WaitFor(keycloak)
     .WithReference(identityApi).WithEnvironment("Services__Identity", "https+http://identity-api/")
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithExternalHttpEndpoints();
 
 var investigationApi = builder.AddDotnetProject("investigation-api", "../InvestigationService.Api/InvestigationService.Api.csproj")
     .WithReference(investigationsDb, connectionName: "Investigations").WaitFor(investigationsDb)
@@ -66,14 +76,16 @@ var investigationApi = builder.AddDotnetProject("investigation-api", "../Investi
     .WithReference(identityApi).WithEnvironment("Services__Identity", "https+http://identity-api/")
     .WithReference(caseApi).WithEnvironment("Services__Case", "https+http://case-api/")
     .WithReference(evidenceApi).WithEnvironment("Services__Evidence", "https+http://evidence-api/api/")
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithExternalHttpEndpoints();
 
 var interviewApi = builder.AddDotnetProject("interview-api", "../InterviewService.Api/InterviewService.Api.csproj")
     .WithReference(interviewsDb, connectionName: "Interviews").WaitFor(interviewsDb)
     .WithEnvironment("Auth__Authority", authority).WaitFor(keycloak)
     .WithReference(identityApi).WithEnvironment("Services__Identity", "https+http://identity-api/")
     .WithReference(investigationApi).WithEnvironment("Services__Investigation", "https+http://investigation-api/")
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithExternalHttpEndpoints();
 
 // Evidence also calls Investigation and Interview; added after those resources exist.
 evidenceApi
@@ -89,7 +101,8 @@ var progressApi = builder.AddDotnetProject("progress-api", "../ProgressService.A
     .WithReference(investigationApi).WithEnvironment("Services__Investigation", "https+http://investigation-api/")
     .WithReference(evidenceApi).WithEnvironment("Services__Evidence", "https+http://evidence-api/api/")
     .WithReference(interviewApi).WithEnvironment("Services__Interview", "https+http://interview-api/")
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    .WithExternalHttpEndpoints();
 
 // React client (Vite dev server). Port 5173 is fixed because the Keycloak realm only accepts that redirect URI.
 // The Vite proxy forwards /api/* to the APIs using the service addresses injected by these references.
