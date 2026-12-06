@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+// Aspire service defaults: OpenTelemetry, health checks, and service discovery for outgoing HTTP calls.
+builder.AddServiceDefaults();
 
 // Fail-fast options validation: missing or malformed Auth/ProfilePictures config
 // must abort startup with a clear error, not surface on the first request.
@@ -75,6 +77,7 @@ app.UseAuthentication(); // before authorization
 app.UseRevocationGate();
 app.UseAuthorization();
 app.MapControllers();
+app.MapDefaultEndpoints();
 app.Run();
 
 static string RequireConnectionString(IConfiguration configuration, string name)

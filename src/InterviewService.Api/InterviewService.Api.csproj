@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\InterviewService.Data\InterviewService.Data.csproj" />
     <ProjectReference Include="..\InterviewService.Domain\InterviewService.Domain.csproj" />
+    <ProjectReference Include="../MissingPiece.ServiceDefaults/MissingPiece.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

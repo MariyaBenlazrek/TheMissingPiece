@@ -6,6 +6,8 @@ using ProgressService.Data.Context;
 using ProgressService.Data.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
+// Aspire service defaults: OpenTelemetry, health checks, and service discovery for outgoing HTTP calls.
+builder.AddServiceDefaults();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -56,6 +58,7 @@ app.UseAuthentication(); // before authorization
 app.UseRevocationGate();
 app.UseAuthorization();
 app.MapControllers();
+app.MapDefaultEndpoints();
 app.Run();
 
 static string RequireConnectionString(IConfiguration configuration, string name)

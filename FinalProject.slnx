@@ -4,6 +4,8 @@
     <Project Path="src/CaseService.Data/CaseService.Data.csproj" />
     <Project Path="src/CaseService.Domain/CaseService.Domain.csproj" />
     <Project Path="src/Contracts/TheMissingPiece.Contracts/TheMissingPiece.Contracts.csproj" />
+    <Project Path="src/MissingPiece.AppHost/MissingPiece.AppHost.csproj" />
+    <Project Path="src/MissingPiece.ServiceDefaults/MissingPiece.ServiceDefaults.csproj" />
     <Project Path="src/EvidenceService.Api/EvidenceService.Api.csproj" />
     <Project Path="src/EvidenceService.Data/EvidenceService.Data.csproj" />
     <Project Path="src/EvidenceService.Domain/EvidenceService.Domain.csproj" />

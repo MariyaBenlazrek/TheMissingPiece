@@ -1,11 +1,12 @@
+import { setting } from './config'
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
 
 const returnKey = 'missingpiece.return'
 
 // The access token stays in this browser tab. There is no client secret.
 export const userManager = new UserManager({
-  authority: import.meta.env.VITE_OIDC_AUTHORITY,
-  client_id: import.meta.env.VITE_OIDC_CLIENT_ID,
+  authority: setting('VITE_OIDC_AUTHORITY'),
+  client_id: setting('VITE_OIDC_CLIENT_ID'),
   redirect_uri: `${window.location.origin}/callback`,
   post_logout_redirect_uri: `${window.location.origin}/`,
   response_type: 'code',
@@ -59,7 +60,7 @@ export function finishSignIn() {
   return pendingSignIn.done
 }
 
-const identityBase = import.meta.env.DEV ? '' : (import.meta.env.VITE_IDENTITY_API || 'http://localhost:5001')
+const identityBase = import.meta.env.DEV ? '' : (setting('VITE_IDENTITY_API') || 'http://localhost:5001')
 
 /** Revokes this device's access token, then drops the local user. A failed call still leaves this device signed out. */
 export async function signOut() {

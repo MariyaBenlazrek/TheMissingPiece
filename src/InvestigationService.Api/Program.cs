@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+// Aspire service defaults: OpenTelemetry, health checks, and service discovery for outgoing HTTP calls.
+builder.AddServiceDefaults();
 
 builder.Services.AddControllers();
 
@@ -91,6 +93,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/api/health", () => Results.Ok()).AllowAnonymous();
 app.MapControllers();
+app.MapDefaultEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
