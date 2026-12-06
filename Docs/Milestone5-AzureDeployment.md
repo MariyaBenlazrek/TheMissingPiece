@@ -49,3 +49,33 @@ Keycloak needs the client URL (redirect URI) and the client needs the Keycloak U
 dotnet user-secrets set "Parameters:client-public-url" "https://client.<default domain>"
 aspire deploy
 ```
+
+## Deployment evidence
+
+Collect these after the second deploy and paste the output into this file (or screenshots next to it). Replace `<rg>` with the resource group `aspire deploy` created.
+
+| Evidence | How |
+| --- | --- |
+| Deploy output | Save the full `aspire deploy` console output. |
+| Registry images | `az acr repository list --name <registry> -o table`, then `az acr repository show-tags` for one image. The registry name is in the deploy output. |
+| Resource list | `az resource list -g <rg> -o table` |
+| URLs | `az containerapp list -g <rg> --query "[].{app:name,fqdn:properties.configuration.ingress.fqdn}" -o table` |
+| Secrets are not plain env values | `az containerapp show -g <rg> -n keycloak --query "properties.template.containers[0].env"` shows `secretRef` for the passwords. |
+
+## HTTPS smoke check
+
+```bash
+scripts/smoke-azure.sh <environment default domain>
+```
+
+It checks the client page and `config.js`, the Keycloak realm, `/health` on the six APIs, and that the Case API answers 401 without a token. It exits non-zero if any check fails. Then sign in once in a browser as `player` to prove the redirect URIs and CORS work end to end; the script cannot do that.
+
+## Teardown
+
+Everything the deploy created sits in one resource group, so deleting it removes the environment, registry, Log Analytics workspace and every app (including Keycloak's realm data and the Postgres volume, which are not backed up):
+
+```bash
+az group delete --name <rg> --yes --no-wait
+```
+
+Check `az group exists --name <rg>` returns `false` after a few minutes. Also remove the AppHost user secrets if the passwords were real: `dotnet user-secrets clear --project src/MissingPiece.AppHost`.
