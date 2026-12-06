@@ -67,8 +67,8 @@
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
         "type": "Transitive",
-        "resolved": "10.0.14",
-        "contentHash": "DaTs32NtRkTabidrvhLhcXpa+Uguw0rN5FaX8Q1HmzbYtcI72iSauYlN4WmqbrXp6QQoB8fmZlHk5/bjiMTY7A==",
+        "resolved": "10.0.15",
+        "contentHash": "Y8VbPrQuABpTkMrqO/K2URdfqBBheri/YDcB+sO530arpqsy7vsd/go/YfEP8XaRkACWPQV2gPxedl7dnxp0zg==",
         "dependencies": {
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.19.2"
         }
@@ -891,7 +891,7 @@
         "dependencies": {
           "CaseService.Data": "[1.0.0, )",
           "CaseService.Domain": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.14, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.12, )",
           "MissingPiece.ServiceDefaults": "[1.0.0, )",
           "TheMissingPiece.Contracts": "[1.0.0, )"
@@ -911,7 +911,7 @@
         "type": "Project",
         "dependencies": {
           "EvidenceService.Data": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.2, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.2, )",
           "MissingPiece.ServiceDefaults": "[1.0.0, )",
           "Swashbuckle.AspNetCore": "[10.0.1, )",
@@ -933,7 +933,7 @@
         "dependencies": {
           "IdentityService.Data": "[1.0.0, )",
           "IdentityService.Domain": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.14, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.12, )",
           "MissingPiece.ServiceDefaults": "[1.0.0, )"
         }
@@ -953,7 +953,7 @@
         "dependencies": {
           "InterviewService.Data": "[1.0.0, )",
           "InterviewService.Domain": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.14, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.12, )",
           "MissingPiece.ServiceDefaults": "[1.0.0, )",
           "System.IdentityModel.Tokens.Jwt": "[8.23.0, )"
@@ -973,7 +973,7 @@
         "type": "Project",
         "dependencies": {
           "InvestigationService.Data": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.2, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.2, )",
           "MissingPiece.ServiceDefaults": "[1.0.0, )",
           "Swashbuckle.AspNetCore": "[10.0.1, )",
@@ -1005,7 +1005,7 @@
       "progressservice.api": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.14, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.15, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.12, )",
           "MissingPiece.ServiceDefaults": "[1.0.0, )",
           "ProgressService.Data": "[1.0.0, )",
