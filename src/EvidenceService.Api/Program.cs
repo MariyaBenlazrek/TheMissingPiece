@@ -17,7 +17,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []).AllowAnyHeader().AllowAnyMethod()));
 
 builder.Services.AddDbContext<EvidenceDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Evidence") ?? "Data Source=evidence.db"));
+    options.UseNpgsql(RequireConnectionString(builder.Configuration, "Evidence")));
 
 builder.Services.AddScoped<IEvidenceRepository, EvidenceRepository>();
 builder.Services.AddScoped<IClueRepository, ClueRepository>();
@@ -101,11 +101,23 @@ app.MapControllers();
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<EvidenceDbContext>().Database.MigrateAsync();
+    var database = scope.ServiceProvider.GetRequiredService<EvidenceDbContext>().Database;
+    if (database.ProviderName?.Contains("Sqlite", StringComparison.Ordinal) == true)
+        database.EnsureCreated();
+    else
+        await database.MigrateAsync();
     await DevSeed.SeedAsync(scope.ServiceProvider);
 }
 
 await app.RunAsync();
+
+static string RequireConnectionString(IConfiguration configuration, string name)
+{
+    var value = configuration.GetConnectionString(name);
+    if (string.IsNullOrWhiteSpace(value))
+        throw new InvalidOperationException($"ConnectionStrings:{name} must be set.");
+    return value;
+}
 
 static void RequireAuthConfiguration(IConfiguration config)
 {

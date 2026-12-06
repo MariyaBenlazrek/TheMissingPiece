@@ -55,7 +55,8 @@ public sealed class InvestigationApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Authority"] = Issuer,
                 ["Jwt:Issuer"] = Issuer,
                 ["Jwt:Audience"] = Audience,
-                ["Jwt:SigningKey"] = SigningKey
+                ["Jwt:SigningKey"] = SigningKey,
+                ["ConnectionStrings:Investigations"] = "Host=unused;Database=investigations"
             });
         });
 

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using EvidenceService.Api.Contracts;
+using TheMissingPiece.Contracts;
 using EvidenceService.Api.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

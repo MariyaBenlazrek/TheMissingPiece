@@ -3,6 +3,9 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using ProgressService.Data.Context;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -48,6 +51,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         // After the app's registration. A handler on the HTTP factory did not stop the socket waits.
         builder.ConfigureTestServices(s =>
         {
+            s.RemoveAll<ProgressDbContext>();
+            s.RemoveAll<DbContextOptions<ProgressDbContext>>();
+            s.RemoveAll<IDbContextOptionsConfiguration<ProgressDbContext>>();
+            s.AddDbContext<ProgressDbContext>(o => o.UseSqlite($"Data Source={_db}"));
             s.RemoveAll<IProgressSources>();
             s.AddSingleton<IProgressSources, NoLiveServices>();
             s.RemoveAll<IRevocationLookup>();

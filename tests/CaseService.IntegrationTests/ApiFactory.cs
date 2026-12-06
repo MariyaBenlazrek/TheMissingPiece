@@ -3,10 +3,13 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 using CaseService.Api.Services;
+using CaseService.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
@@ -38,6 +41,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         }));
         builder.ConfigureTestServices(s =>
         {
+            s.RemoveAll<CaseDbContext>();
+            s.RemoveAll<DbContextOptions<CaseDbContext>>();
+            s.RemoveAll<IDbContextOptionsConfiguration<CaseDbContext>>();
+            s.AddDbContext<CaseDbContext>(o => o.UseSqlite($"Data Source={_db}"));
             s.RemoveAll<IRevocationLookup>();
             s.AddSingleton<IRevocationLookup>(new NotRevoked());
         });

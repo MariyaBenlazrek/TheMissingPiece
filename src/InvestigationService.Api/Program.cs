@@ -17,7 +17,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDbContext<InvestigationDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Investigations") ?? "Data Source=investigations.db"));
+    options.UseNpgsql(RequireConnectionString(builder.Configuration, "Investigations")));
 
 builder.Services.AddScoped<IInvestigationRepository, InvestigationRepository>();
 builder.Services.AddScoped<InvestigationApplicationService>();
@@ -95,10 +95,26 @@ app.MapControllers();
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<InvestigationDbContext>().Database.Migrate();
+    ApplySchema(scope.ServiceProvider.GetRequiredService<InvestigationDbContext>());
 }
 
 app.Run();
+
+static string RequireConnectionString(IConfiguration configuration, string name)
+{
+    var value = configuration.GetConnectionString(name);
+    if (string.IsNullOrWhiteSpace(value))
+        throw new InvalidOperationException($"ConnectionStrings:{name} must be set.");
+    return value;
+}
+
+static void ApplySchema(DbContext db)
+{
+    if (db.Database.ProviderName?.Contains("Sqlite", StringComparison.Ordinal) == true)
+        db.Database.EnsureCreated();
+    else
+        db.Database.Migrate();
+}
 
 static void RequireAuthConfiguration(IConfiguration config)
 {

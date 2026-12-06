@@ -14,6 +14,11 @@
   <ItemGroup>
     <ProjectReference Include="..\CaseService.Data\CaseService.Data.csproj" />
     <ProjectReference Include="..\CaseService.Domain\CaseService.Domain.csproj" />
+    <ProjectReference Include="..\Contracts\TheMissingPiece.Contracts\TheMissingPiece.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="TheMissingPiece.Contracts" />
   </ItemGroup>
 
 </Project>

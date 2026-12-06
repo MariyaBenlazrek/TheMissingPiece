@@ -8,8 +8,10 @@ public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Evi
 {
     public EvidenceDbContext CreateDbContext(string[] args)
     {
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Evidence")
+            ?? "Host=localhost;Port=5432;Database=evidence;Username=design;Password=design";
         var options = new DbContextOptionsBuilder<EvidenceDbContext>()
-            .UseSqlite("Data Source=evidence.db")
+            .UseNpgsql(connectionString)
             .Options;
         return new EvidenceDbContext(options);
     }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using CaseService.Api.Contracts;
+using TheMissingPiece.Contracts;
 using CaseService.Domain.Enums;
 
 namespace CaseService.IntegrationTests;

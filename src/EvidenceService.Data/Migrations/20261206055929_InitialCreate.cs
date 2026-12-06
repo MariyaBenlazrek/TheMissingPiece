@@ -15,11 +15,11 @@ namespace EvidenceService.Data.Migrations
                 name: "Clues",
                 columns: table => new
                 {
-                    ClueId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    CaseId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    RequiredEvidenceId = table.Column<Guid>(type: "TEXT", nullable: true),
-                    Name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: false)
+                    ClueId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CaseId = table.Column<Guid>(type: "uuid", nullable: false),
+                    RequiredEvidenceId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -30,10 +30,10 @@ namespace EvidenceService.Data.Migrations
                 name: "DiscoveredEvidences",
                 columns: table => new
                 {
-                    DiscoveryId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    InvestigationId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    EvidenceId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    DiscoveredAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    DiscoveryId = table.Column<Guid>(type: "uuid", nullable: false),
+                    InvestigationId = table.Column<Guid>(type: "uuid", nullable: false),
+                    EvidenceId = table.Column<Guid>(type: "uuid", nullable: false),
+                    DiscoveredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -44,9 +44,9 @@ namespace EvidenceService.Data.Migrations
                 name: "DiscoveryRequirements",
                 columns: table => new
                 {
-                    RequirementId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    EvidenceId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    RequiredEvidenceId = table.Column<Guid>(type: "TEXT", nullable: false)
+                    RequirementId = table.Column<Guid>(type: "uuid", nullable: false),
+                    EvidenceId = table.Column<Guid>(type: "uuid", nullable: false),
+                    RequiredEvidenceId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -57,12 +57,12 @@ namespace EvidenceService.Data.Migrations
                 name: "Evidences",
                 columns: table => new
                 {
-                    EvidenceId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    CaseId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    Description = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: false),
-                    LocationFound = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    IsImportant = table.Column<bool>(type: "INTEGER", nullable: false)
+                    EvidenceId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CaseId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
+                    LocationFound = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    IsImportant = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {

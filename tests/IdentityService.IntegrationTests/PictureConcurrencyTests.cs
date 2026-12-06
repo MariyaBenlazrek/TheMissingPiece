@@ -8,8 +8,7 @@ namespace IdentityService.IntegrationTests;
 
 /// <summary>
 /// Two requests replace the same picture at the same time. The second save must fail with a concurrency
-/// conflict (mapped to 409) instead of silently overwriting the first. Also applies every migration, so the
-/// hand-written AddPictureVersion migration and the model snapshot are checked against the model.
+/// conflict (mapped to 409) instead of silently overwriting the first. The schema comes from the model.
 /// </summary>
 public sealed class PictureConcurrencyTests : IDisposable
 {
@@ -29,7 +28,7 @@ public sealed class PictureConcurrencyTests : IDisposable
     {
         await using (var setup = Context())
         {
-            await setup.Database.MigrateAsync();
+            setup.Database.EnsureCreated();
             setup.Users.Add(new UserProfile("sub-1", "Ada", "ada@example.com"));
             await setup.SaveChangesAsync();
         }

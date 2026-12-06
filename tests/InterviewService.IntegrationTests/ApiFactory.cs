@@ -4,10 +4,13 @@ using System.Security.Claims;
 using System.Text;
 using InterviewService.Api.Botpress;
 using InterviewService.Api.Services;
+using InterviewService.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
@@ -50,6 +53,10 @@ public class ApiFactory : WebApplicationFactory<Program>
         });
         builder.ConfigureTestServices(s =>
         {
+            s.RemoveAll<InterviewDbContext>();
+            s.RemoveAll<DbContextOptions<InterviewDbContext>>();
+            s.RemoveAll<IDbContextOptionsConfiguration<InterviewDbContext>>();
+            s.AddDbContext<InterviewDbContext>(o => o.UseSqlite($"Data Source={_db}"));
             s.RemoveAll<IRevocationLookup>();
             s.AddSingleton<IRevocationLookup>(new NotRevoked());
         });

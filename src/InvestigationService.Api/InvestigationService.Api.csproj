@@ -13,7 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
-	<ProjectReference Include="../InvestigationService.Data/InvestigationService.Data.csproj" />
+    <ProjectReference Include="../InvestigationService.Data/InvestigationService.Data.csproj" />
+    <ProjectReference Include="../Contracts/TheMissingPiece.Contracts/TheMissingPiece.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="TheMissingPiece.Contracts" />
   </ItemGroup>
 
 </Project>

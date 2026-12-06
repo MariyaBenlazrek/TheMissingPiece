@@ -13,7 +13,7 @@ builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddDbContext<ProgressDbContext>(o =>
-    o.UseSqlite(builder.Configuration.GetConnectionString("Progress") ?? "Data Source=progress.db"));
+    o.UseNpgsql(RequireConnectionString(builder.Configuration, "Progress")));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -46,7 +46,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
-    scope.ServiceProvider.GetRequiredService<ProgressDbContext>().Database.Migrate();
+    ApplySchema(scope.ServiceProvider.GetRequiredService<ProgressDbContext>());
 
 app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
@@ -57,6 +57,22 @@ app.UseRevocationGate();
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+static string RequireConnectionString(IConfiguration configuration, string name)
+{
+    var value = configuration.GetConnectionString(name);
+    if (string.IsNullOrWhiteSpace(value))
+        throw new InvalidOperationException($"ConnectionStrings:{name} must be set.");
+    return value;
+}
+
+static void ApplySchema(DbContext db)
+{
+    if (db.Database.ProviderName?.Contains("Sqlite", StringComparison.Ordinal) == true)
+        db.Database.EnsureCreated();
+    else
+        db.Database.Migrate();
+}
 
 static void RequireAuthConfiguration(IConfiguration config)
 {

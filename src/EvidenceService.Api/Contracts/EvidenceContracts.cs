@@ -20,14 +20,6 @@ public sealed class ClueResponse
     public string Description { get; set; } = string.Empty;
 }
 
-public sealed class DiscoveredEvidenceResponse
-{
-    public Guid DiscoveryId { get; set; }
-    public Guid InvestigationId { get; set; }
-    public Guid EvidenceId { get; set; }
-    public DateTimeOffset DiscoveredAt { get; set; }
-}
-
 public sealed class CreateEvidenceRequest
 {
     public Guid CaseId { get; set; }

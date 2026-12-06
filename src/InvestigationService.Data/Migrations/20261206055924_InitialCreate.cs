@@ -15,17 +15,17 @@ namespace InvestigationService.Data.Migrations
                 name: "Investigations",
                 columns: table => new
                 {
-                    InvestigationId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserId = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                    CaseId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Status = table.Column<string>(type: "TEXT", maxLength: 50, nullable: false),
-                    StartedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    CompletedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
-                    Notes = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: false),
-                    Version = table.Column<int>(type: "INTEGER", nullable: false),
-                    AccusedSuspectId = table.Column<Guid>(type: "TEXT", nullable: true),
-                    AccusedMotive = table.Column<string>(type: "TEXT", maxLength: 500, nullable: true),
-                    AccusationSubmittedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true)
+                    InvestigationId = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    CaseId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    StartedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CompletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    Notes = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
+                    Version = table.Column<int>(type: "integer", nullable: false),
+                    AccusedSuspectId = table.Column<Guid>(type: "uuid", nullable: true),
+                    AccusedMotive = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    AccusationSubmittedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
