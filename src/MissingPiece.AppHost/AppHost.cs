@@ -4,8 +4,8 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Azure Container Apps environment: `aspire deploy` publishes every resource below into it (plus a container registry
-// and Log Analytics workspace). Ignored by `aspire run`, which keeps using local containers and processes.
-builder.AddAzureContainerAppEnvironment("aca-env");
+// and Log Analytics workspace). The managed dashboard is off: express environments reject it. Ignored by `aspire run`, which keeps using local containers and processes.
+builder.AddAzureContainerAppEnvironment("aca-env").WithDashboard(false);
 
 // Secrets are AppHost parameters, read from user secrets (Parameters:<name>) or prompted for by the dashboard. Never in source.
 var keycloakAdminUser = builder.AddParameter("keycloak-admin-username");
