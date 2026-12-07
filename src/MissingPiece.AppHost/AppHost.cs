@@ -134,6 +134,8 @@ WithDb(progressApi, progressDb, "Progress", "progress");
 // CORS: the APIs allow only the client origin. appsettings.json already allows localhost:5173, so only Azure needs the override.
 if (builder.ExecutionContext.IsPublishMode)
 {
+    // The container user cannot write under /app; /tmp is writable (and ephemeral, which is fine for the demo).
+    identityApi.WithEnvironment("ProfilePictures__Path", "/tmp/profile-pictures");
     identityApi.WithEnvironment("Cors__Origins__0", clientUrl);
     caseApi.WithEnvironment("Cors__Origins__0", clientUrl);
     evidenceApi.WithEnvironment("Cors__Origins__0", clientUrl);
