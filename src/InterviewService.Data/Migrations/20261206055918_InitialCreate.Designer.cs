@@ -86,7 +86,7 @@ namespace InterviewService.Data.Migrations
 
                     b.HasIndex("InvestigationId", "SuspectId")
                         .IsUnique()
-                        .HasFilter("Status = 'InProgress'");
+                        .HasFilter("\"Status\" = 'InProgress'");
 
                     b.ToTable("InterviewSession", (string)null);
                 });

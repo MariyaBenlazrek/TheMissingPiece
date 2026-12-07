@@ -60,6 +60,13 @@ var keycloak = builder.AddDockerfile("keycloak", "../../infra/keycloak")
     .WithEnvironment("CLIENT_URL", clientUrl)
     .WithEnvironment("KC_PROXY_HEADERS", "xforwarded")
     .WithHttpHealthCheck("/realms/missingpiece")
+    // Keycloak's JVM is OOM-killed at the default container size; 1 vCPU / 2Gi is enough for start-dev.
+    .PublishAsAzureContainerApp((infra, app) =>
+    {
+        var resources = app.Template.Containers[0].Value!.Resources = new Azure.Provisioning.AppContainers.AppContainerResources();
+        resources.Cpu = 1.0;
+        resources.Memory = "2Gi";
+    })
     .WithExternalHttpEndpoints();
 
 // Token issuer seen by the APIs. On Azure this is the public https Keycloak URL, the same one the browser signs in against.
