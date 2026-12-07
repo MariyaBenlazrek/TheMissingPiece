@@ -95,11 +95,9 @@ app.MapGet("/api/health", () => Results.Ok()).AllowAnonymous();
 app.MapControllers();
 app.MapDefaultEndpoints();
 
-if (app.Environment.IsDevelopment())
-{
-    using var scope = app.Services.CreateScope();
+// Every environment, like the other services: on Azure the database starts empty and runs as Production.
+using (var scope = app.Services.CreateScope())
     ApplySchema(scope.ServiceProvider.GetRequiredService<InvestigationDbContext>());
-}
 
 app.Run();
 
