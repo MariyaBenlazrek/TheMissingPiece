@@ -15,7 +15,7 @@ public class InterviewSessionConfiguration : IEntityTypeConfiguration<InterviewS
         b.Property(s => s.OwnerSubject).HasMaxLength(200).IsRequired();
         b.Property(s => s.BotpressConversationId).HasMaxLength(200);
         b.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
-        b.HasIndex(s => new { s.InvestigationId, s.SuspectId }).IsUnique().HasFilter("Status = 'InProgress'");
+        b.HasIndex(s => new { s.InvestigationId, s.SuspectId }).IsUnique().HasFilter("\"Status\" = 'InProgress'");
         b.HasMany(s => s.Messages).WithOne().HasForeignKey(m => m.SessionId).OnDelete(DeleteBehavior.Cascade);
         b.Navigation(s => s.Messages).UsePropertyAccessMode(PropertyAccessMode.Field);
     }

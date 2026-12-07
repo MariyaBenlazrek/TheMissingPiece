@@ -59,7 +59,7 @@ namespace InterviewService.Data.Migrations
                 table: "InterviewSession",
                 columns: new[] { "InvestigationId", "SuspectId" },
                 unique: true,
-                filter: "Status = 'InProgress'");
+                filter: "\"Status\" = 'InProgress'");
         }
 
         /// <inheritdoc />
